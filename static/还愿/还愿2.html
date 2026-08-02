@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>查看签文 — 还愿</title>
+  <link rel="stylesheet" href="../css/styles.css" />
+  <script src="../js/bg-music.js"></script>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      color: #fbf2e3;
+      overflow: hidden;
+    }
+
+    .page-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background: #0f1a14 url("./还愿图.png") center / cover no-repeat;
+    }
+
+    #site-header-root {
+      position: relative;
+      z-index: 50;
+    }
+
+    .vow-content {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: calc(100dvh - 4rem);
+      padding: 1.5rem 1rem 5.5rem;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    /* 签面区域居中；左右内边距一致，保证页边距对称 */
+    .vow-copy,
+    .success-plaque {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: clamp(10.5rem, 24vw, 15.5rem);
+      max-height: min(48vh, 26rem);
+      padding: 0.5rem 0.9rem;
+      box-sizing: border-box;
+      text-align: center;
+      overflow: hidden;
+    }
+
+    /* 文本块整体居中，块内左对齐 */
+    .vow-copy-inner {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 1.85em;
+      width: max-content;
+      max-width: 100%;
+      margin: 0 auto;
+      text-align: left;
+    }
+
+    #question-text,
+    #wish-text {
+      margin: 0;
+      width: auto;
+      max-width: 100%;
+      font-family: "Songti SC", "STSong", "SimSun", serif;
+      font-size: clamp(0.95rem, 2.1vw, 1.25rem);
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      line-height: 1.65;
+      white-space: pre-line;
+      text-align: left;
+      text-shadow: 0 1px 10px rgba(0, 0, 0, 0.4);
+      transition: all 2s ease-out;
+      color: #fbf2e3;
+    }
+
+    #question-text.dissipate,
+    #wish-text.dissipate {
+      opacity: 0;
+      transform: scale(1.4) translateY(-24px);
+      filter: blur(12px);
+    }
+
+    .video-container {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      opacity: 0.35;
+      pointer-events: none;
+    }
+
+    .video-container video {
+      display: none;
+    }
+
+    .video-container canvas {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scaleX(-1);
+    }
+
+    #instruction {
+      position: absolute;
+      left: 50%;
+      bottom: 10%;
+      z-index: 10;
+      transform: translateX(-50%);
+      font-size: 1.05rem;
+      letter-spacing: 0.18em;
+      color: rgba(251, 242, 227, 0.85);
+      animation: pulse 2s infinite;
+      pointer-events: none;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 0.5; }
+      50% { opacity: 1; }
+    }
+
+    #success-screen {
+      display: none;
+      position: absolute;
+      z-index: 20;
+      inset: 0;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      animation: fadeIn 2s forwards;
+      pointer-events: auto;
+      padding-bottom: 2.5rem;
+    }
+
+    .success-plaque {
+      min-height: min(42vh, 22rem);
+      pointer-events: none;
+    }
+
+    #success-screen h1 {
+      margin: 0;
+      width: 100%;
+      max-width: 100%;
+      font-size: clamp(1.05rem, 2.4vw, 1.4rem);
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      line-height: 1.5;
+      color: #fbf2e3;
+      text-shadow: 0 1px 12px rgba(0, 0, 0, 0.45);
+    }
+
+    /* 返回按钮：签外、略靠下 */
+    #success-screen button {
+      margin-top: 1.35rem;
+      padding: 0.65rem 2rem;
+      border: 1px solid #fbf2e3;
+      border-radius: 0.2rem;
+      background: #365046;
+      color: #fbf2e3;
+      font-family: "Songti SC", "STSong", "SimSun", serif;
+      font-size: 1.05rem;
+      letter-spacing: 0.2em;
+      pointer-events: auto;
+    }
+
+    #success-screen button:hover {
+      background: #2c4239;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div class="page-bg" aria-hidden="true"></div>
+  <div id="site-header-root"></div>
+
+  <div class="video-container">
+    <video class="input_video" autoplay playsinline></video>
+    <canvas class="output_canvas" width="1280" height="720"></canvas>
+  </div>
+
+  <main class="vow-content">
+    <div class="vow-copy">
+      <div class="vow-copy-inner">
+        <p id="question-text"></p>
+        <p id="wish-text"></p>
+      </div>
+    </div>
+  </main>
+
+  <div id="instruction">请将双手合十置于屏幕前，即可还愿</div>
+
+  <div id="success-screen">
+    <div class="success-plaque">
+      <h1>还愿成功</h1>
+    </div>
+    <button type="button" id="back-vow">返回</button>
+  </div>
+
+  <script type="module">
+    import { siteHeaderHTML } from "../js/site-nav.js";
+    import { getPlumEntries } from "../js/lib/plum-db.js";
+
+    document.getElementById("site-header-root").innerHTML = siteHeaderHTML({
+      backHref: encodeURI("还愿.html"),
+      backLabel: "← 返回",
+      base: "../",
+      tone: "ink",
+    });
+
+    document.getElementById("back-vow").onclick = () => {
+      window.location.href = encodeURI("还愿.html");
+    };
+
+    /** 去掉空白后按每行 9 字换行（含标点） */
+    function formatPlaqueText(text, emptyFallback = "", maxPerLine = 9) {
+      const chars = Array.from(String(text || "").replace(/\s+/g, ""));
+      if (chars.length === 0) return emptyFallback;
+      const lines = [];
+      for (let i = 0; i < chars.length; i += maxPerLine) {
+        lines.push(chars.slice(i, i + maxPerLine).join(""));
+      }
+      return lines.join("\n");
+    }
+
+    async function loadCopy() {
+      let question = sessionStorage.getItem("meishi_current_question") || "";
+      let wish = sessionStorage.getItem("meishi_current_wish") || "";
+
+      if (!question || !wish) {
+        try {
+          const entries = await getPlumEntries();
+          const latest = entries[0];
+          if (latest) {
+            if (!question) question = latest.question || "";
+            if (!wish) wish = latest.nextStep || "";
+          }
+        } catch {
+          /* ignore */
+        }
+      }
+
+      document.getElementById("question-text").textContent =
+        formatPlaqueText(question, "（尚未写下问题）");
+      const wishEl = document.getElementById("wish-text");
+      if (wish.replace(/\s+/g, "")) {
+        wishEl.textContent = formatPlaqueText(wish);
+        wishEl.hidden = false;
+      } else {
+        wishEl.textContent = "";
+        wishEl.hidden = true;
+      }
+    }
+
+    await loadCopy();
+
+    const videoElement = document.querySelector(".input_video");
+    const canvasElement = document.querySelector(".output_canvas");
+    const canvasCtx = canvasElement.getContext("2d");
+    const questionText = document.getElementById("question-text");
+    const wishText = document.getElementById("wish-text");
+    const successScreen = document.getElementById("success-screen");
+    const instruction = document.getElementById("instruction");
+
+    let isFulfilled = false;
+
+    function getDistance(p1, p2) {
+      return Math.sqrt((p1.x - p2.x) ** 2 + (p1.y - p2.y) ** 2);
+    }
+
+    function onResults(results) {
+      canvasCtx.save();
+      canvasCtx.clearRect(0, 0, canvasElement.width, canvasElement.height);
+
+      if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+        for (const landmarks of results.multiHandLandmarks) {
+          drawConnectors(canvasCtx, landmarks, HAND_CONNECTIONS, { color: "#FFD700", lineWidth: 3 });
+          drawLandmarks(canvasCtx, landmarks, { color: "#FFFFFF", lineWidth: 1, radius: 3 });
+        }
+
+        if (results.multiHandLandmarks.length === 2 && !isFulfilled) {
+          const hand1 = results.multiHandLandmarks[0];
+          const hand2 = results.multiHandLandmarks[1];
+          const wristDistance = getDistance(hand1[0], hand2[0]);
+          const indexDistance = getDistance(hand1[8], hand2[8]);
+          if (wristDistance < 0.12 && indexDistance < 0.12) {
+            isFulfilled = true;
+            triggerDissipate();
+          }
+        }
+      }
+      canvasCtx.restore();
+    }
+
+    function triggerDissipate() {
+      instruction.style.display = "none";
+      questionText.classList.add("dissipate");
+      wishText.classList.add("dissipate");
+      setTimeout(() => {
+        questionText.style.display = "none";
+        wishText.style.display = "none";
+        successScreen.style.display = "flex";
+      }, 2000);
+    }
+
+    const hands = new Hands({
+      locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`,
+    });
+    hands.setOptions({
+      maxNumHands: 2,
+      modelComplexity: 1,
+      minDetectionConfidence: 0.6,
+      minTrackingConfidence: 0.5,
+    });
+    hands.onResults(onResults);
+
+    const camera = new Camera(videoElement, {
+      onFrame: async () => {
+        await hands.send({ image: videoElement });
+      },
+      width: 1280,
+      height: 720,
+    });
+    camera.start().catch(() => {
+      /* 摄像头不可用时仍展示问题与许愿文案 */
+    });
+  </script>
+</body>
+</html>

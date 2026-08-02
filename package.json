@@ -3,11 +3,16 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "dev": "next dev --turbo",
-    "build": "next build",
-    "start": "next start",
+    "dev": "npm run css:build && node server/index.mjs",
+    "dev:next": "next dev --turbo",
+    "css:build": "tailwindcss -c static/tailwind.config.js -i static/css/input.css -o static/css/styles.css --minify",
+    "css:watch": "tailwindcss -c static/tailwind.config.js -i static/css/input.css -o static/css/styles.css --watch",
+    "build": "npm run css:build && next build",
+    "start": "node server/index.mjs",
+    "start:next": "next start",
     "lint": "next lint",
-    "test": "sucrase-node src/lib/gua-engine.test.ts"
+    "test": "sucrase-node src/lib/gua-engine.test.ts",
+    "test:static-engine": "node --input-type=module -e \"import { calculateGua } from './static/js/lib/gua-engine.js'; const r=calculateGua('黄金用例','105','789','267'); if(r.benGua.name!=='风天小畜'||r.movingLine!==3){process.exit(1)} console.log('static engine ok');\""
   },
   "dependencies": {
     "next": "^14.2.0",

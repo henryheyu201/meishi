@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>许愿签还愿 — 梅事</title>
+  <link rel="stylesheet" href="../css/styles.css" />
+  <script src="../js/bg-music.js"></script>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #000;
+    }
+
+    #site-header-root {
+      position: relative;
+      z-index: 50;
+    }
+
+    .vow-stage {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+    }
+
+    .vow-stage video,
+    .vow-stage img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    #transition,
+    #finalImage {
+      display: none;
+    }
+
+    #title {
+      position: absolute;
+      z-index: 20;
+      top: 50%;
+      left: clamp(2rem, 14vw, 9rem);
+      transform: translateY(-50%);
+      font-family: "Kaiti SC", "STKaiti", "KaiTi", serif;
+      font-size: clamp(36px, 5vw, 54px);
+      font-weight: 400;
+      line-height: 1.15;
+      color: #171714;
+      text-shadow: 0 1px 10px rgba(255, 255, 255, 0.8);
+      white-space: nowrap;
+      writing-mode: vertical-rl;
+      text-orientation: upright;
+      pointer-events: none;
+    }
+
+    #clickLayer {
+      position: absolute;
+      z-index: 30;
+      inset: 4rem 0 0;
+    }
+
+    #viewSign {
+      display: none;
+      position: absolute;
+      z-index: 40;
+      left: 50%;
+      bottom: clamp(42px, 9vh, 100px);
+      min-width: 150px;
+      transform: translateX(-50%);
+      padding: 15px 42px;
+      border: 1px solid #fbf2e3;
+      border-radius: 0.2rem;
+      color: #fbf2e3;
+      background: #365046;
+      font-family: "Songti SC", "STSong", "Noto Serif CJK SC", "SimSun", serif;
+      font-size: 1.25rem;
+      letter-spacing: 0.2em;
+      transition: background-color 0.25s ease, transform 0.25s ease;
+    }
+
+    #viewSign:hover {
+      background: #2c4239;
+      transform: translateX(-50%) translateY(-2px);
+    }
+  </style>
+</head>
+<body>
+  <div id="site-header-root"></div>
+
+  <div class="vow-stage">
+    <video id="startVideo" src="开头.mp4" autoplay loop muted playsinline></video>
+    <video id="transition" src="转场.mp4" muted playsinline></video>
+    <img id="finalImage" src="图片1.jpg" alt="" />
+    <div id="title">许愿签还愿</div>
+    <div id="clickLayer" aria-label="点击任意位置继续"></div>
+    <button id="viewSign" type="button">查看签文</button>
+  </div>
+
+  <script type="module">
+    import { siteHeaderHTML } from "../js/site-nav.js";
+
+    document.getElementById("site-header-root").innerHTML = siteHeaderHTML({
+      backHref: "../index.html",
+      backLabel: "← 返回",
+      base: "../",
+      tone: "ink",
+    });
+
+    const startVideo = document.getElementById("startVideo");
+    const transition = document.getElementById("transition");
+    const finalImage = document.getElementById("finalImage");
+    const title = document.getElementById("title");
+    const clickLayer = document.getElementById("clickLayer");
+    const viewSign = document.getElementById("viewSign");
+
+    let phase = "intro"; // intro → transition → still
+
+    function showStill() {
+      phase = "still";
+      transition.pause();
+      transition.style.display = "none";
+      finalImage.style.display = "block";
+      viewSign.style.display = "block";
+      clickLayer.style.display = "none";
+    }
+
+    function playTransition() {
+      if (phase !== "intro") return;
+      phase = "transition";
+
+      title.style.display = "none";
+      clickLayer.style.display = "none";
+      startVideo.pause();
+      startVideo.style.display = "none";
+
+      transition.style.display = "block";
+      transition.currentTime = 0;
+
+      const goStill = () => showStill();
+      transition.addEventListener("ended", goStill, { once: true });
+      transition.addEventListener("error", goStill, { once: true });
+
+      const playPromise = transition.play();
+      if (playPromise && typeof playPromise.catch === "function") {
+        playPromise.catch(goStill);
+      }
+    }
+
+    clickLayer.addEventListener("click", playTransition);
+    viewSign.addEventListener("click", () => {
+      window.location.href = encodeURI("还愿2.html");
+    });
+  </script>
+</body>
+</html>

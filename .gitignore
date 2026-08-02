@@ -23,8 +23,14 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
-# local env files
+# local env / secrets — never commit DeepSeek or other API keys
+.env
+.env.local
 .env*.local
+**/.env.local
+**/api-key.env
+**/deepseek.env
+.local/
 
 # vercel
 .vercel

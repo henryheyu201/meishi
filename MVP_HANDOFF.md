@@ -4,20 +4,27 @@
 
 问事 -> 三轮取数 -> 查看本卦/互卦/变卦 -> 自动写入“历史签文” -> AI 传统解读与当代反思 -> 写下行动 -> 用户可主动“存为梅花”。
 
-启动：
+启动（原生 HTML/CSS/JS 静态站，推荐）：
 
 ```bash
 npm install
-npm run dev
+cp .env.example .env.local   # 填入 API_KEY=...
+npm run css:build
+npm start
 ```
 
-环境变量：在 `.env.local` 配置 `DEEPSEEK_API_KEY`。
+打开 http://localhost:3000 。页面在 `static/`，AI 接口在 `server/index.mjs`（密钥只放服务端，勿写入 HTML）。
+
+旧 Next.js 版仍可用：`npm run dev:next`。
+
+环境变量：在 `.env.local` 配置 `API_KEY`（兼容读取 `DEEPSEEK_API_KEY`）。
 
 验收：
 
 ```bash
 npm test
-npm run build
+npm run test:static-engine
+npm run css:build
 ```
 
 黄金用例：`105 / 789 / 267` 应得到下卦乾、上卦巽、第三爻动，本卦“风天小畜”。
