@@ -7,17 +7,52 @@ import BrandMark from "@/components/BrandMark";
 import { calculateGua } from "@/lib/gua-engine";
 import { saveHistoryEntry } from "@/lib/history-db";
 import { savePlumEntry } from "@/lib/plum-db";
-import type { AIInterpretation, GuaResult, Hexagram } from "@/lib/types";
+import type {
+  AIInterpretation,
+  GuaResult,
+  Hexagram,
+  InterpretResponse,
+} from "@/lib/types";
 
 type InterpretationSource = "ai" | "local";
 
-function Paragraphs({ text }: { text: string }) {
+function Paragraphs({ text, emphasizeLabels = false }: { text: string; emphasizeLabels?: boolean }) {
   const paragraphs = text.split(/\n+/).map((item) => item.trim()).filter(Boolean);
+  return (
+    <div className="space-y-3">
+      {paragraphs.map((paragraph, index) => {
+        const labeledParagraph = emphasizeLabels ? paragraph.match(/^(传统象意：|现实含义：)(.*)$/) : null;
+        return (
+          <p key={`${index}-${paragraph.slice(0, 16)}`} className="text-sm leading-7 text-ink-700 text-pretty">
+            {labeledParagraph ? <><strong className="font-semibold text-ink-800">{labeledParagraph[1]}</strong>{labeledParagraph[2]}</> : paragraph}
+          </p>
+        );
+      })}
+    </div>
+  );
+}
+
+function ActionReference({ text }: { text: string }) {
+  const lines = text.split(/\r?\n/).map((item) => item.trim()).filter(Boolean);
+  const paragraphs: string[] = [];
+  const actions: string[] = [];
+
+  lines.forEach((line) => {
+    const action = line.match(/^(?:[-•]|\d+[.、])\s*(.+)$/);
+    if (action) actions.push(action[1]);
+    else paragraphs.push(line);
+  });
+
+  if (actions.length === 0) return <Paragraphs text={text} />;
+
   return (
     <div className="space-y-3">
       {paragraphs.map((paragraph, index) => (
         <p key={`${index}-${paragraph.slice(0, 16)}`} className="text-sm leading-7 text-ink-700 text-pretty">{paragraph}</p>
       ))}
+      <ul className="list-disc space-y-2 pl-5 text-sm leading-7 text-ink-700 marker:text-jade-600">
+        {actions.map((action, index) => <li key={`${index}-${action.slice(0, 16)}`}>{action}</li>)}
+      </ul>
     </div>
   );
 }
@@ -67,11 +102,21 @@ function ResultContent() {
   );
 
   useEffect(() => {
-    setQuestion(sessionStorage.getItem("meishi_current_question") || searchParams.get("q") || "");
+    const urlQuestion = searchParams.get("q")?.trim() || "";
+    setQuestion(urlQuestion || sessionStorage.getItem("meishi_current_question") || "");
   }, [searchParams]);
 
   useEffect(() => {
     if (question === null) return;
+    setResult(null);
+    setInterpretation(null);
+    setInterpretationSource(null);
+    setInterpretationNotice("");
+    setActiveTab("ben");
+    setLoading(false);
+    setError("");
+    setNextStep("");
+    setArchiveState("idle");
     try {
       setResult(calculateGua(question, group0, group1, group2));
     } catch (calculationError) {
@@ -102,7 +147,7 @@ function ResultContent() {
           body: JSON.stringify({ question: result.question, groups: result.groups }),
           signal: controller.signal,
         });
-        const payload = await response.json();
+        const payload: InterpretResponse = await response.json();
         if (!response.ok || !payload.success || !payload.data) throw new Error(payload.error || "解读服务暂时不可用");
         setInterpretation(payload.data);
         setInterpretationSource(payload.source === "local" ? "local" : "ai");
@@ -122,7 +167,7 @@ function ResultContent() {
   }, [readingId, result, retryCount]);
 
   const archive = useCallback(async () => {
-    if (!result || archiveState === "saving" || archiveState === "saved") return;
+    if (!result || !nextStep.trim() || archiveState === "saving" || archiveState === "saved") return;
     setArchiveState("saving");
     try {
       await savePlumEntry(result, interpretation, nextStep);
@@ -152,7 +197,7 @@ function ResultContent() {
   const current = tabs.find((tab) => tab.key === activeTab)!.value;
 
   return (
-    <div className="flow-page min-h-dvh px-5 py-6 sm:px-8 sm:py-8">
+    <main className="flow-page min-h-dvh px-5 py-6 sm:px-8 sm:py-8">
       <div className="mx-auto w-full max-w-5xl">
         <header className="mb-9 flex items-center justify-between gap-4 border-b border-ink-200 pb-5">
           <div className="flex items-center gap-5">
@@ -166,13 +211,15 @@ function ResultContent() {
         </header>
 
         <div className="mb-9 max-w-3xl">
-          <p className="result-kicker mb-2">所问</p>
-          <h1 className="font-serif text-2xl leading-10 text-ink-900 text-balance">{result.question}</h1>
-          <p className="mt-2 text-sm text-ink-400 tabular-nums">取数 {result.groups.join(" · ")}</p>
+          <p className="result-kicker mb-3">所问 · 占问问题</p>
+          <div className="question-panel">
+            <h1 className="font-serif text-2xl leading-10 text-ink-900 text-balance">{result.question}</h1>
+            <p className="mt-2 text-sm text-ink-400 tabular-nums">取数 {result.groups.join(" · ")}</p>
+          </div>
         </div>
 
-        <section aria-label="第三步：看卦" className="animate-fade-in-up">
-          <p className="section-kicker">第三步 · 看卦</p>
+        <section aria-labelledby="gua-step-title" className="animate-fade-in-up">
+          <h2 id="gua-step-title" className="step-title">第三步 · 看卦</h2>
           <div className="mt-5 grid grid-cols-3 border-y border-ink-200">
             {tabs.map((tab) => (
               <button
@@ -211,8 +258,8 @@ function ResultContent() {
           </div>
         </section>
 
-        <section aria-label="第四步：观照" className="pt-10">
-          <p className="section-kicker">第四步 · 观照</p>
+        <section aria-labelledby="reflection-step-title" className="pt-10">
+          <h2 id="reflection-step-title" className="step-title">第四步 · 观照与分析</h2>
 
           {loading && (
             <div className="mt-6 border-y border-ink-200 py-10 text-center" aria-busy="true" aria-live="polite">
@@ -239,9 +286,19 @@ function ResultContent() {
 
           {interpretation && (
             <div className="mt-6 animate-fade-in-up">
+              {interpretation.plumSummary && (
+                <div className="border-l-2 border-jade-600 bg-jade-50/70 px-4 py-4 sm:px-5">
+                  <p className="result-kicker">一句观照</p>
+                  <p className="mt-2 font-serif text-lg leading-8 text-ink-800">{interpretation.plumSummary}</p>
+                </div>
+              )}
               <div className="reading-section">
-                <h3 className="result-kicker">{interpretationSource === "local" ? "本地演示解读" : "传统解读"}</h3>
+                <h3 className="result-kicker">{interpretationSource === "local" ? "本地演示解读" : "卦象解读"}</h3>
                 <div className="space-y-6">
+                  <div className="border-l-2 border-jade-500 bg-jade-50/60 px-4 py-3">
+                    <p className="text-sm font-medium text-ink-800">体 {result.ti.name}（{result.ti.element}） · 用 {result.yong.name}（{result.yong.element}） · {result.tiYongRelation}</p>
+                    <p className="mt-1 text-sm leading-7 text-ink-600">{result.elementInteraction}</p>
+                  </div>
                   {[
                     ["本卦", result.benGua.name, interpretation.benGuaInterpretation],
                     ["互卦", result.huGua.name, interpretation.huGuaInterpretation],
@@ -249,28 +306,47 @@ function ResultContent() {
                   ].map(([kind, name, text]) => (
                     <div key={kind}>
                       <h4 className="text-sm font-medium text-ink-800">{kind} · {name}</h4>
-                      <div className="mt-2"><Paragraphs text={text} /></div>
+                      <div className="mt-2"><Paragraphs text={text} emphasizeLabels /></div>
                     </div>
                   ))}
-                  <div className="mt-5 border-l-2 border-jade-500 bg-jade-50/60 px-4 py-3">
-                    <p className="text-sm font-medium text-ink-800">体 {result.ti.name}（{result.ti.element}） · 用 {result.yong.name}（{result.yong.element}） · {result.tiYongRelation}</p>
-                    <p className="mt-1 text-sm leading-7 text-ink-600">{result.elementInteraction}</p>
-                  </div>
+                  {result.influences?.length > 0 && (
+                    <div className="border-t border-ink-200 pt-5">
+                      <h4 className="text-sm font-medium text-ink-800">各阶段对体卦的作用</h4>
+                      <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                        {result.influences.map((item) => (
+                          <div key={item.role} className="border border-ink-200 bg-white/30 px-3 py-2 text-sm text-ink-600">
+                            <span className="font-medium text-ink-800">{item.role}</span> · {item.trigram.name}（{item.trigram.element}）· {item.relation}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  {interpretation.overallInterpretation && (
+                    <div className="border-t border-ink-200 pt-5">
+                      <h4 className="text-sm font-medium text-ink-800">综合解读</h4>
+                      <div className="mt-2"><Paragraphs text={interpretation.overallInterpretation} /></div>
+                    </div>
+                  )}
+                  {result.influenceCounts && (
+                    <p className="text-xs leading-6 text-ink-400">
+                      关系统计：生体 {result.influenceCounts.nourishingTi} · 克体 {result.influenceCounts.restrainingTi} · 比和 {result.influenceCounts.sameElement} · 体生 {result.influenceCounts.drainingTi} · 体克 {result.influenceCounts.controlledByTi}
+                    </p>
+                  )}
                 </div>
               </div>
               <div className="reading-section border-b border-ink-200">
-                <h3 className="result-kicker">当代转译与反思</h3>
-                <Paragraphs text={interpretation.modernReflection} />
+                <h3 className="result-kicker">当代转译、反思与行动参考</h3>
+                <ActionReference text={interpretation.modernReflection} />
               </div>
             </div>
           )}
         </section>
 
         <section aria-labelledby="next-step-title" className="mt-12 pt-10">
-          <p className="section-kicker">第五步 · 落子</p>
-          <h2 id="next-step-title" className="mt-2 font-serif text-2xl font-semibold text-ink-900">写下行动</h2>
-          <p className="mt-2 text-sm leading-7 text-ink-500">不必宏大，留下一件接下来愿意尝试的小事。此项可不填。</p>
-          <label htmlFor="next-step" className="sr-only">行动</label>
+          <h2 id="next-step-title" className="step-title">第五步 · 落子与许愿</h2>
+          <p className="mt-4 font-serif text-xl font-semibold text-ink-900">写下行动，也给自己一句祈愿</p>
+          <p id="next-step-guide" className="mt-2 text-sm leading-7 text-ink-500">留下一件接下来愿意尝试的小事，或写下此刻想送给自己的祈愿；写下后才能让这次问事开成一朵梅花。</p>
+          <label htmlFor="next-step" className="sr-only">行动与祈愿</label>
           <textarea
             id="next-step"
             value={nextStep}
@@ -279,37 +355,42 @@ function ResultContent() {
               if (archiveState === "error") setArchiveState("idle");
             }}
             disabled={archiveState === "saved"}
+            required
+            aria-required="true"
+            aria-describedby="next-step-guide next-step-help next-step-count"
             maxLength={200}
             rows={3}
-            className="paper-input mt-5 text-base"
+            placeholder="例如：行动：今天整理三个面试案例；祈愿：愿我从容表达真正的自己……"
+            className="paper-input question-input mt-5 text-base"
           />
-          <div className="mt-2 flex items-center justify-between text-xs text-ink-400">
-            <span>梅花仅保存在当前浏览器</span><span className="tabular-nums">{nextStep.length} / 200</span>
+          <div className="mt-2 flex items-start justify-between gap-4 text-xs text-ink-400">
+            <span id="next-step-help">行动、祈愿与梅花仅保存在当前浏览器。</span>
+            <span id="next-step-count" className="shrink-0 tabular-nums">{nextStep.length} / 200</span>
           </div>
 
           <div className="mt-6 flex flex-col gap-3 sm:flex-row">
             <button
               type="button"
               onClick={archive}
-              disabled={!interpretation || loading || archiveState === "saving" || archiveState === "saved"}
+              disabled={!interpretation || loading || !nextStep.trim() || archiveState === "saving" || archiveState === "saved"}
               className="primary-button flex-1"
-              title={!interpretation ? "解读生成后即可存为梅花" : undefined}
+              title={!interpretation ? "解读生成后即可存为梅花" : !nextStep.trim() ? "请先写下行动或祈愿" : undefined}
             >
               {archiveState === "saving" ? "正在保存…" : archiveState === "saved" ? "已存为梅花" : "存为梅花"}
             </button>
             <Link href="/plum-tree" className="secondary-button flex-1">查看梅树</Link>
           </div>
           <p className={`mt-3 text-sm ${archiveState === "error" ? "text-red-700" : "text-jade-700"}`} role="status" aria-live="polite">
-            {archiveState === "saved" ? "这次观照已化作一朵梅花。" : archiveState === "error" ? "保存失败，请稍后再试。" : ""}
+            {archiveState === "saved" ? "这次行动与祈愿，已经化作梅树上属于你的一朵花。" : archiveState === "error" ? "保存失败，请确认已写下行动或祈愿后重试。" : ""}
           </p>
         </section>
 
         <footer className="mt-12 border-t border-ink-200 py-7 text-center text-xs leading-6 text-ink-400">
           <p>梅事仅作传统文化体验与自我观照，解读可能由 AI 或本地规则生成，不构成预测或专业建议。</p>
-          <p className="mt-1 tabular-nums">Moonstone Merged MVP v0.2.0</p>
+          <p className="mt-1 tabular-nums">Moonstone Unified MVP v0.3.0</p>
         </footer>
       </div>
-    </div>
+    </main>
   );
 }
 

@@ -11,7 +11,7 @@ const GROUPS = [
   { title: "第三组", purpose: "定动爻", prompt: "最后取三个数字" },
 ];
 const BREATH_MESSAGES = [
-  { title: "先停一息", copy: "不必寻找“正确”的数字，跟着第一直觉就好。" },
+  { title: "先停一息", copy: "不必计算，也不必寻找特殊含义或“正确”答案，只需随心选择九位数字。" },
   { title: "已经开始了", copy: "选数只是让注意力从担心，回到眼前。" },
   { title: "慢慢来", copy: "数字可以重复，也不需要刻意追求特别。" },
   { title: "剩下最后几位", copy: "保持刚才的节奏，不必回头修改。" },
@@ -93,7 +93,13 @@ export default function NumbersPage() {
         const lastFilled = digits.findLastIndex((digit) => digit !== null);
         if (lastFilled >= 0) removeDigit(lastFilled);
       }
-      if (event.key === "Enter") confirm();
+      if (event.key === "Enter") {
+        const target = event.target;
+        const isInteractiveTarget = target instanceof HTMLElement && Boolean(
+          target.closest("button, input, textarea, select, a[href], [contenteditable='true']")
+        );
+        if (!isInteractiveTarget) confirm();
+      }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
@@ -102,12 +108,12 @@ export default function NumbersPage() {
   if (question === null) return <div className="min-h-dvh" aria-busy="true" />;
   if (!question) {
     return (
-      <div className="grid min-h-dvh place-items-center px-5 text-center">
+      <main className="grid min-h-dvh place-items-center px-5 text-center">
         <div>
           <p className="font-serif text-2xl text-ink-900">尚未写下问题</p>
           <button type="button" onClick={() => router.push("/")} className="primary-button mt-6">返回问事</button>
         </div>
-      </div>
+      </main>
     );
   }
 
@@ -121,7 +127,7 @@ export default function NumbersPage() {
         </div>
       </header>
 
-      <div className="numbers-layout mx-auto max-w-[90rem]">
+      <main className="numbers-layout mx-auto max-w-[90rem]">
         <section className="number-context" aria-labelledby="active-question">
           <p className="section-kicker">第二步 · 取数</p>
           <p className="mt-5 text-xs font-medium tracking-[0.14em] text-ink-400">所问</p>
@@ -141,12 +147,12 @@ export default function NumbersPage() {
               const active = groupIndex === activeGroup && !isComplete;
               return (
                 <div key={group.title} className={`number-round ${active ? "number-round-active" : ""} ${groupIndex > activeGroup ? "number-round-future" : ""}`}>
-                  <div className="flex items-center justify-between gap-4">
+                  <div className="number-round-content">
                     <div className="min-w-[6rem]">
                       <p className="text-sm font-medium text-ink-800">{group.title} <span className="ml-1 text-xs font-normal text-ink-400">{group.purpose}</span></p>
                       <p className="mt-1 text-xs text-ink-400">{active ? group.prompt : completed ? "已完成" : "待填写"}</p>
                     </div>
-                    <div className="grid w-44 grid-cols-3 gap-2 sm:w-52">
+                    <div className="number-round-slots grid w-44 grid-cols-3 gap-2 sm:w-52">
                       {[0, 1, 2].map((slotIndex) => {
                         const index = groupIndex * 3 + slotIndex;
                         const value = digits[index];
@@ -189,11 +195,11 @@ export default function NumbersPage() {
           </div>
 
           <button type="button" onClick={confirm} disabled={!isComplete || isCasting} className="primary-button w-full">
-            {isCasting ? "正在起卦" : "确认起卦"} <span aria-hidden="true">→</span>
+            {isCasting ? "正在起卦" : "确认取数，形成卦象"} <span aria-hidden="true">→</span>
           </button>
           <p className="keyboard-hint">也可直接使用键盘数字键与退格键</p>
         </section>
-      </div>
+      </main>
 
       <div
         className={`casting-overlay ${isCasting ? "casting-overlay-visible" : ""}`}

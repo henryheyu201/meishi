@@ -3,8 +3,9 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import BrandMark from "@/components/BrandMark";
+import TreeHoleChat from "@/components/TreeHoleChat";
 import { clearAllPlumEntries, deletePlumEntry, getPlumEntries } from "@/lib/plum-db";
-import type { AIInterpretation, HistoryEntry } from "@/lib/types";
+import type { AIInterpretation, PlumEntry } from "@/lib/types";
 
 const BLOSSOM_POSITIONS = [
   [18, 34], [31, 22], [45, 32], [58, 18], [72, 30], [82, 42],
@@ -19,16 +20,43 @@ type StoredInterpretation = Partial<AIInterpretation> & {
   advice?: string;
 };
 
-function getInterpretationText(entry: HistoryEntry) {
+function firstSentence(text: string) {
+  const sentence = text.split(/(?<=[。！？])/)[0]?.trim() || text.trim();
+  return sentence.length > 120 ? `${sentence.slice(0, 120)}…` : sentence;
+}
+
+function getInterpretationText(entry: PlumEntry) {
   const interpretation = entry.interpretation as StoredInterpretation | null;
-  if (!interpretation) return { ben: "", hu: "", bian: "", legacy: "本次未生成 AI 解读。", modern: "" };
+  if (!interpretation) return { ben: "", hu: "", bian: "", legacy: "本次未生成解读。", overall: "", summary: "本次尚未生成卦象总结。", modern: "" };
+  const overall = interpretation.overallInterpretation || "";
   return {
     ben: interpretation.benGuaInterpretation || "",
     hu: interpretation.huGuaInterpretation || "",
     bian: interpretation.bianGuaInterpretation || "",
     legacy: interpretation.traditionalInterpretation || interpretation.judgment || "",
+    overall,
+    summary: interpretation.plumSummary || firstSentence(overall || interpretation.traditionalInterpretation || interpretation.judgment || "本次尚未生成卦象总结。"),
     modern: interpretation.modernReflection || [interpretation.development, interpretation.advice].filter(Boolean).join("\n") || "",
   };
+}
+
+function MiniHexagram({ label, name, lines }: { label: string; name: string; lines: PlumEntry["result"]["benGua"]["lines"] }) {
+  return (
+    <figure className="min-w-0" aria-label={`${label}${name}卦象`}>
+      <figcaption className="text-center text-xs text-ink-500">{label} · {name}</figcaption>
+      <div className="mt-2 space-y-1" aria-hidden="true">
+        {[...lines].reverse().map((line) => (
+          <div key={line.position} className="flex justify-center">
+            {line.type === "yang" ? (
+              <span className="block h-1.5 w-12 bg-ink-700" />
+            ) : (
+              <span className="flex w-12 justify-between"><span className="block h-1.5 w-5 bg-ink-700" /><span className="block h-1.5 w-5 bg-ink-700" /></span>
+            )}
+          </div>
+        ))}
+      </div>
+    </figure>
+  );
 }
 
 function formatDate(timestamp: number) {
@@ -42,7 +70,7 @@ function formatDate(timestamp: number) {
 }
 
 export default function PlumTreePage() {
-  const [entries, setEntries] = useState<HistoryEntry[]>([]);
+  const [entries, setEntries] = useState<PlumEntry[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -105,7 +133,7 @@ export default function PlumTreePage() {
         <div className="max-w-2xl">
           <p className="section-kicker">我的梅树</p>
           <h1 className="mt-3 font-serif text-3xl font-semibold text-ink-900">每一次观照，开成一朵梅</h1>
-          <p className="mt-3 text-sm leading-7 text-ink-500">所有内容只保存在当前浏览器。点击花朵，可重看当时的问题、卦象与落下的那一步。</p>
+          <p className="mt-3 text-sm leading-7 text-ink-500">所有内容只保存在当前浏览器。点击花朵，可重看当时的问题、卦象、行动与祈愿，也可以让梅子参考你主动选择的记录陪你聊一聊。</p>
         </div>
 
         {error && <p className="mt-5 border-l-2 border-red-700 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">{error}</p>}
@@ -166,11 +194,16 @@ export default function PlumTreePage() {
                       <button type="button" onClick={() => remove(selected.id)} className="quiet-link shrink-0 text-xs text-red-700">删除</button>
                     </div>
 
-                    <dl className="mt-6 grid grid-cols-3 border-y border-ink-200 py-4 text-center">
-                      <div><dt className="text-xs text-ink-400">本卦</dt><dd className="mt-1 font-serif text-sm text-ink-800">{selected.result.benGua.name}</dd></div>
-                      <div className="border-x border-ink-200"><dt className="text-xs text-ink-400">互卦</dt><dd className="mt-1 font-serif text-sm text-ink-800">{selected.result.huGua.name}</dd></div>
-                      <div><dt className="text-xs text-ink-400">变卦</dt><dd className="mt-1 font-serif text-sm text-ink-800">{selected.result.bianGua.name}</dd></div>
-                    </dl>
+                    <div className="mt-6 grid grid-cols-3 gap-2 border-y border-ink-200 py-5">
+                      <MiniHexagram label="本卦" name={selected.result.benGua.name} lines={selected.result.benGua.lines} />
+                      <MiniHexagram label="互卦" name={selected.result.huGua.name} lines={selected.result.huGua.lines} />
+                      <MiniHexagram label="变卦" name={selected.result.bianGua.name} lines={selected.result.bianGua.lines} />
+                    </div>
+
+                    <section className="mt-6">
+                      <h3 className="result-kicker">卦象总结</h3>
+                      <p className="mt-2 text-sm leading-7 text-ink-700">{copy.summary}</p>
+                    </section>
 
                     <section className="mt-6">
                       <h3 className="result-kicker">传统解读</h3>
@@ -181,17 +214,23 @@ export default function PlumTreePage() {
                         {copy.legacy && <p className="whitespace-pre-line">{copy.legacy}</p>}
                       </div>
                     </section>
-                    {copy.modern && <section className="mt-6"><h3 className="result-kicker">当代转译与反思</h3><p className="mt-2 whitespace-pre-line text-sm leading-7 text-ink-600">{copy.modern}</p></section>}
+                    {copy.overall && <section className="mt-6"><h3 className="result-kicker">综合解读</h3><p className="mt-2 whitespace-pre-line text-sm leading-7 text-ink-600">{copy.overall}</p></section>}
+                    {copy.modern && <section className="mt-6"><h3 className="result-kicker">当代转译、反思与行动参考</h3><p className="mt-2 whitespace-pre-line text-sm leading-7 text-ink-600">{copy.modern}</p></section>}
                     <section className="mt-6 border-l-2 border-jade-500 bg-jade-50/60 px-4 py-3">
-                      <h3 className="result-kicker">我的下一步</h3>
-                      <p className="mt-1 text-sm leading-7 text-ink-700">{selected.nextStep || "当时没有写下下一步。"}</p>
+                      <h3 className="result-kicker">我的行动与祈愿</h3>
+                      <p className="mt-1 text-sm leading-7 text-ink-700">{selected.nextStep || "这条旧记录没有留下行动或祈愿。"}</p>
                     </section>
+                    {(selected.engineVersion || selected.schemaVersion) && (
+                      <p className="mt-4 text-xs text-ink-400">记录版本：{selected.engineVersion || "旧版引擎"} · schema {selected.schemaVersion || 1}</p>
+                    )}
                   </>
                 );
               })()}
             </aside>
           </div>
         )}
+
+        <TreeHoleChat entries={entries} />
 
         {entries.length > 0 && (
           <div className="mt-8 flex items-center justify-end border-t border-ink-200 pt-5 text-xs">

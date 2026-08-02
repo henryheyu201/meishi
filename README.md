@@ -8,6 +8,7 @@
 
 - `Moonstone Base MVP v0.1.0`：优化目录后的 Next.js 基线版本，对应 Git 标签 `mvp-base-v0.1.0`。
 - `Moonstone Merged MVP v0.2.0`：以正式 Next.js 应用为底座，合并静态原型的视觉、起卦仪式感和离线演示兜底。
+- `Moonstone Unified MVP v0.3.0`：继续以 v0.2.0 为主线，融合队友版结构化卦象分析、综合解读、梅树摘要与逐次授权的“梅子树洞”。
 
 ## 仓库分工
 

@@ -11,8 +11,8 @@ const STEPS = [
   { label: "问事", detail: "把心事说清" },
   { label: "取数", detail: "凭直觉选九数" },
   { label: "看卦", detail: "读本互变三卦" },
-  { label: "观照", detail: "换一面看处境" },
-  { label: "落子", detail: "带走一步行动" },
+  { label: "观照", detail: "分析处境与映照" },
+  { label: "落子", detail: "写下行动与祈愿" },
 ];
 
 export default function QuestionPage() {
@@ -51,11 +51,11 @@ export default function QuestionPage() {
         </div>
       </header>
 
-      <div className="home-layout mx-auto max-w-[90rem]">
+      <main className="home-layout mx-auto max-w-[90rem]">
         <section className="home-visual relative overflow-hidden" aria-labelledby="home-title">
           <Image
             src="/images/plum-moon-reference.png"
-            alt=""
+            alt="白梅枝映着一轮淡金色月影"
             fill
             priority
             sizes="(min-width: 1024px) 58vw, 100vw"
@@ -71,7 +71,7 @@ export default function QuestionPage() {
             <h1 id="home-title">梅事</h1>
             <p className="home-subtitle">心有所思，数有所示</p>
             <p className="home-description">
-              不是替你决定，而是把纷乱暂时交给数字。写下此刻真正关心的事，凭直觉取九位数，由确定的梅花算法呈现一个新的观察角度。
+              不是替你决定，而是把纷乱暂时交给数字。写下此刻真正关心的事，凭直觉取九位数；由确定的梅花算法排出卦象，再由 AI 从传统象意出发，陪你分析处境、看清担忧，最后写下一步愿意尝试的行动。
             </p>
 
             <div className="home-breath-note">
@@ -91,11 +91,15 @@ export default function QuestionPage() {
           </ol>
         </section>
 
-        <section aria-labelledby="question-title" className="question-panel">
+        <section aria-labelledby="question-title" className="home-question-panel">
           <div className="question-panel-inner">
             <p className="section-kicker">第一步 · 问事</p>
             <p className="gentle-kicker">没事，慢慢说。</p>
             <h2 id="question-title">此刻，你最想理清什么？</h2>
+            <div className="question-whisper">
+              <p>何事无声，却在心头最响？</p>
+              <p>一念复来，便是所问。</p>
+            </div>
             <p id="question-guidance" className="question-guidance">
               尽量只问一件具体的事。与其问“会不会成功”，不如问“我该如何准备”。
             </p>
@@ -134,7 +138,7 @@ export default function QuestionPage() {
                   className="mt-1 size-4 shrink-0 rounded border-ink-300 text-jade-700 focus:ring-jade-600"
                 />
                 <span>
-                  我同意将问题与卦象发送给 AI 解读，并知悉结果仅供传统文化体验与自我观照参考。
+                  我同意在本次问事中，将问题与程序计算出的卦象临时发送给 AI 生成解读，并知悉结果仅供传统文化体验与自我观照参考。
                 </span>
               </label>
 
@@ -144,12 +148,14 @@ export default function QuestionPage() {
             </form>
 
             <div className="privacy-line" aria-label="隐私说明">
-              <span>历史默认仅保存在本机</span>
+              <Link href="/privacy" className="quiet-link underline decoration-ink-300 underline-offset-4">
+                隐私与本地保存说明
+              </Link>
               <span>无需登录</span>
             </div>
           </div>
         </section>
-      </div>
+      </main>
     </div>
   );
 }

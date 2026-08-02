@@ -3,6 +3,9 @@ import type {
   TrigramNumber,
   MovingLinePosition,
   Hexagram,
+  GuaInfluence,
+  InfluenceCounts,
+  InfluenceRelation,
   YaoLine,
   TiYongRelationship,
 } from "./types";
@@ -193,6 +196,72 @@ function calcTiYong(
   return { ti, yong, relation, interaction };
 }
 
+/** 判断某一卦对原体卦的五行作用，方向始终以原体卦为核心。 */
+function calcInfluenceRelation(
+  ti: (typeof TRIGRAMS)[TrigramNumber],
+  influence: (typeof TRIGRAMS)[TrigramNumber]
+): InfluenceRelation {
+  const relation = getElementRelation(influence.element, ti.element);
+
+  if (relation === "生") return "生体";
+  if (relation === "克") return "克体";
+  if (relation === "比和") return "比和";
+  if (relation === "被生") return "体生";
+  return "体克";
+}
+
+/**
+ * 构建综合解读所需的锁定事实。
+ * 体互与原体卦同处上/下位置；变卦用卦是动爻变化后的那一卦。
+ */
+function buildInfluenceAnalysis(
+  huGua: Hexagram,
+  bianGua: Hexagram,
+  ti: (typeof TRIGRAMS)[TrigramNumber],
+  yong: (typeof TRIGRAMS)[TrigramNumber],
+  movingLine: MovingLinePosition
+): { influences: GuaInfluence[]; counts: InfluenceCounts } {
+  const isTiUpper = movingLine <= 3;
+  const tiHu = isTiUpper ? huGua.trigrams.upper : huGua.trigrams.lower;
+  const yongHu = isTiUpper ? huGua.trigrams.lower : huGua.trigrams.upper;
+  const changedYong = isTiUpper
+    ? bianGua.trigrams.lower
+    : bianGua.trigrams.upper;
+
+  const influences: GuaInfluence[] = [
+    {
+      role: "本卦用卦",
+      trigram: yong,
+      relation: calcInfluenceRelation(ti, yong),
+    },
+    {
+      role: "体互卦",
+      trigram: tiHu,
+      relation: calcInfluenceRelation(ti, tiHu),
+    },
+    {
+      role: "用互卦",
+      trigram: yongHu,
+      relation: calcInfluenceRelation(ti, yongHu),
+    },
+    {
+      role: "变卦用卦",
+      trigram: changedYong,
+      relation: calcInfluenceRelation(ti, changedYong),
+    },
+  ];
+
+  const counts: InfluenceCounts = {
+    nourishingTi: influences.filter((item) => item.relation === "生体").length,
+    restrainingTi: influences.filter((item) => item.relation === "克体").length,
+    sameElement: influences.filter((item) => item.relation === "比和").length,
+    drainingTi: influences.filter((item) => item.relation === "体生").length,
+    controlledByTi: influences.filter((item) => item.relation === "体克").length,
+  };
+
+  return { influences, counts };
+}
+
 /**
  * 梅事起卦 — 唯一正式计算入口
  *
@@ -238,6 +307,13 @@ export function calculateGua(
 
   // Calculate Ti Yong
   const { ti, yong, relation, interaction } = calcTiYong(benGua, movingLine);
+  const { influences, counts } = buildInfluenceAnalysis(
+    huGua,
+    bianGua,
+    ti,
+    yong,
+    movingLine
+  );
 
   return {
     question,
@@ -252,6 +328,8 @@ export function calculateGua(
     ti,
     yong,
     tiYongRelation: relation,
+    influences,
+    influenceCounts: counts,
     elementInteraction: interaction,
   };
 }
