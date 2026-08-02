@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { calculateGua } from "@/lib/gua-engine";
+import { createLocalInterpretation } from "@/lib/local-interpretation";
 import { classifyQuestionRisk, getQuestionRiskMessage } from "@/lib/question-safety";
 
 const DEEPSEEK_API_URL = "https://api.deepseek.com/v1/chat/completions";
-const DEEPSEEK_API_KEY = process.env.API_KEY || "";
 
 const SYSTEM_PROMPT = `你是“梅事”的AI传统文化解读助手。你的工作不是预测命运，而是严格依据程序给出的梅花易数卦象事实，提供有边界、可理解、能帮助用户自我观照的文化解读。
 
@@ -22,8 +22,8 @@ function buildPrompt(data: ReturnType<typeof calculateGua>): string {
 ${data.question}
 
 【取数规则与结果】
-- 第一组 ${data.groups[0]}：取下卦 ${data.benGua.trigrams.lower.name}（${data.benGua.trigrams.lower.element}）
-- 第二组 ${data.groups[1]}：取上卦 ${data.benGua.trigrams.upper.name}（${data.benGua.trigrams.upper.element}）
+- 第一组 ${data.groups[0]}：取上卦 ${data.benGua.trigrams.upper.name}（${data.benGua.trigrams.upper.element}）
+- 第二组 ${data.groups[1]}：取下卦 ${data.benGua.trigrams.lower.name}（${data.benGua.trigrams.lower.element}）
 - 第三组 ${data.groups[2]}：定第${data.movingLine}爻为动爻
 - 本卦：${data.benGua.name}
 - 互卦：${data.huGua.name}
@@ -51,6 +51,18 @@ function removeUnverifiedCitations(text: string): string {
     .trim();
 }
 
+function localInterpretationResponse(
+  gua: ReturnType<typeof calculateGua>,
+  notice: string
+) {
+  return NextResponse.json({
+    success: true,
+    data: createLocalInterpretation(gua),
+    source: "local",
+    notice: `${notice}，本次已切换为本地演示解读。`,
+  });
+}
+
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
@@ -72,8 +84,9 @@ export async function POST(request: NextRequest) {
     }
 
     const gua = calculateGua(question, groups[0], groups[1], groups[2]);
-    if (!DEEPSEEK_API_KEY) {
-      return NextResponse.json({ success: false, error: "AI解读服务尚未配置" }, { status: 503 });
+    const deepseekApiKey = process.env.DEEPSEEK_API_KEY?.trim() || "";
+    if (!deepseekApiKey) {
+      return localInterpretationResponse(gua, "AI 解读服务尚未配置");
     }
 
     const controller = new AbortController();
@@ -84,7 +97,7 @@ export async function POST(request: NextRequest) {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${DEEPSEEK_API_KEY}`,
+          Authorization: `Bearer ${deepseekApiKey}`,
         },
         body: JSON.stringify({
           model: "deepseek-chat",
@@ -104,22 +117,22 @@ export async function POST(request: NextRequest) {
         const detail = await response.text().catch(() => "");
         console.error(`DeepSeek API error: ${response.status} ${detail}`);
         const message = response.status === 429
-          ? "AI解读请求较多，请稍后再试"
-          : "AI解读服务暂时不可用，请稍后再试";
-        return NextResponse.json({ success: false, error: message }, { status: 502 });
+          ? "AI 解读请求较多"
+          : "AI 解读服务暂时不可用";
+        return localInterpretationResponse(gua, message);
       }
 
       const payload = await response.json();
       const content = payload.choices?.[0]?.message?.content;
       if (typeof content !== "string") {
-        return NextResponse.json({ success: false, error: "AI未返回有效解读，请重试" }, { status: 502 });
+        return localInterpretationResponse(gua, "AI 未返回有效解读");
       }
 
       let parsed: unknown;
       try {
         parsed = JSON.parse(content);
       } catch {
-        return NextResponse.json({ success: false, error: "AI返回格式异常，请重试" }, { status: 502 });
+        return localInterpretationResponse(gua, "AI 返回格式异常");
       }
 
       const data = parsed as Record<string, unknown>;
@@ -133,7 +146,7 @@ export async function POST(request: NextRequest) {
         typeof data.modernReflection !== "string" ||
         !data.modernReflection.trim()
       ) {
-        return NextResponse.json({ success: false, error: "AI返回内容不完整，请重试" }, { status: 502 });
+        return localInterpretationResponse(gua, "AI 返回内容不完整");
       }
 
       const benGuaInterpretation = removeUnverifiedCitations(data.benGuaInterpretation);
@@ -141,7 +154,7 @@ export async function POST(request: NextRequest) {
       const bianGuaInterpretation = removeUnverifiedCitations(data.bianGuaInterpretation);
       const modernReflection = removeUnverifiedCitations(data.modernReflection);
       if (!benGuaInterpretation || !huGuaInterpretation || !bianGuaInterpretation || !modernReflection) {
-        return NextResponse.json({ success: false, error: "AI解读包含未经提供的引用，请重新生成" }, { status: 502 });
+        return localInterpretationResponse(gua, "AI 解读包含未核验的引用");
       }
 
       return NextResponse.json({
@@ -152,13 +165,15 @@ export async function POST(request: NextRequest) {
           bianGuaInterpretation,
           modernReflection,
         },
+        source: "ai",
       });
     } catch (error) {
       clearTimeout(timeoutId);
       if (error instanceof Error && error.name === "AbortError") {
-        return NextResponse.json({ success: false, error: "AI解读超时，请稍后再试" }, { status: 504 });
+        return localInterpretationResponse(gua, "AI 解读请求超时");
       }
-      throw error;
+      console.error("DeepSeek request failed:", error);
+      return localInterpretationResponse(gua, "AI 解读连接失败");
     }
   } catch (error) {
     console.error("Interpret API error:", error);

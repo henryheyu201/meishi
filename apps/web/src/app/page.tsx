@@ -1,13 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import { FormEvent, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import BrandMark from "@/components/BrandMark";
 import { classifyQuestionRisk, getQuestionRiskMessage } from "@/lib/question-safety";
 
-const STEPS = ["问事", "取数", "看卦", "观照", "落子"];
+const STEPS = [
+  { label: "问事", detail: "把心事说清" },
+  { label: "取数", detail: "凭直觉选九数" },
+  { label: "看卦", detail: "读本互变三卦" },
+  { label: "观照", detail: "换一面看处境" },
+  { label: "落子", detail: "带走一步行动" },
+];
 
 export default function QuestionPage() {
   const router = useRouter();
@@ -17,7 +23,8 @@ export default function QuestionPage() {
 
   const canSubmit = Boolean(question.trim() && agreed);
 
-  const handleSubmit = () => {
+  const handleSubmit = (event?: FormEvent<HTMLFormElement>) => {
+    event?.preventDefault();
     if (!canSubmit) return;
     const risk = classifyQuestionRisk(question);
     if (risk) {
@@ -28,100 +35,121 @@ export default function QuestionPage() {
     router.push("/numbers");
   };
 
+  const describedBy = ["question-guidance", error ? "question-error" : ""]
+    .filter(Boolean)
+    .join(" ");
+
   return (
-    <div className="min-h-dvh">
-      <header className="border-b border-ink-200/80">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-8">
+    <div className="home-page min-h-dvh">
+      <header className="home-header border-b border-ink-200/70">
+        <div className="mx-auto flex h-16 max-w-[90rem] items-center justify-between px-5 sm:px-8 lg:px-12">
           <BrandMark tagline />
-          <nav className="flex items-center gap-4 text-sm text-ink-500" aria-label="辅助导航">
+          <nav className="flex items-center gap-4 text-sm text-ink-500 sm:gap-6" aria-label="辅助导航">
             <Link href="/history" className="quiet-link">历史签文</Link>
             <Link href="/plum-tree" className="quiet-link">我的梅树</Link>
           </nav>
         </div>
       </header>
 
-      <main className="mx-auto grid max-w-6xl lg:min-h-[calc(100dvh-4rem)] lg:grid-cols-[0.95fr_1.05fr]">
-        <section className="brand-hero relative overflow-hidden px-5 py-11 sm:px-8 sm:py-14 lg:px-12 lg:py-20">
+      <div className="home-layout mx-auto max-w-[90rem]">
+        <section className="home-visual relative overflow-hidden" aria-labelledby="home-title">
           <Image
             src="/images/plum-moon-reference.png"
-            alt="白梅枝映着一轮淡金色月影"
+            alt=""
             fill
             priority
-            sizes="(min-width: 1024px) 48vw, 100vw"
-            className="brand-hero-image"
+            sizes="(min-width: 1024px) 58vw, 100vw"
+            className="home-visual-image"
           />
-          <span className="petal petal-one" aria-hidden="true">✿</span>
-          <span className="petal petal-two" aria-hidden="true">✿</span>
-          <span className="petal petal-three" aria-hidden="true">✿</span>
+          <div className="home-visual-wash" aria-hidden="true" />
+          <span className="falling-petal falling-petal-one" aria-hidden="true" />
+          <span className="falling-petal falling-petal-two" aria-hidden="true" />
+          <span className="falling-petal falling-petal-three" aria-hidden="true" />
 
-          <div className="relative z-10">
-            <p className="section-kicker">一问 · 一卦</p>
-            <h1 className="mt-4 font-serif text-5xl font-semibold leading-none text-ink-950 text-balance sm:text-6xl">梅事</h1>
-            <p className="mt-4 font-serif text-2xl leading-9 text-jade-900 text-balance sm:text-3xl">心有所思，数有所示</p>
-            <p className="mt-6 max-w-md text-base leading-8 text-ink-600 text-pretty">
-              写下此刻真正关心的事，以九位数字取卦。AI 从传统象意出发，陪你把模糊的担忧看清一点，落下一步可行动的选择。
+          <div className="home-story relative z-10">
+            <p className="home-eyebrow"><span aria-hidden="true" />一问 · 一数 · 一息</p>
+            <h1 id="home-title">梅事</h1>
+            <p className="home-subtitle">心有所思，数有所示</p>
+            <p className="home-description">
+              不是替你决定，而是把纷乱暂时交给数字。写下此刻真正关心的事，凭直觉取九位数，由确定的梅花算法呈现一个新的观察角度。
             </p>
+
+            <div className="home-breath-note">
+              <span className="breathing-mark" aria-hidden="true"><span /></span>
+              <p><strong>先不用急着得到答案。</strong><br />把问题写清楚，本身就是一次整理。</p>
+            </div>
           </div>
 
-          <ol className="relative z-10 mt-10 grid max-w-lg grid-cols-5 border-y border-jade-900/20 py-5 text-center lg:mt-16" aria-label="梅事五步">
-            {STEPS.map((label, index) => (
-              <li key={label} className="border-r border-jade-900/20 last:border-r-0">
-                <p className="font-serif text-sm text-jade-900 tabular-nums">{String(index + 1).padStart(2, "0")}</p>
-                <p className="mt-1 text-xs text-ink-500">{label}</p>
+          <ol className="home-step-list relative z-10" aria-label="梅事五步">
+            {STEPS.map((step, index) => (
+              <li key={step.label}>
+                <span>{String(index + 1).padStart(2, "0")}</span>
+                <strong>{step.label}</strong>
+                <small>{step.detail}</small>
               </li>
             ))}
           </ol>
         </section>
 
-        <section aria-labelledby="question-title" className="px-5 py-11 sm:px-8 sm:py-14 lg:border-l lg:border-jade-900/15 lg:px-14 lg:py-20">
-          <p className="section-kicker">第一步 · 问事</p>
-          <h2 id="question-title" className="mt-3 font-serif text-2xl font-semibold text-ink-900 text-balance">此刻，你最想看清什么？</h2>
-          <p className="mt-3 text-sm leading-7 text-ink-500">尽量只问一件具体的事。与其问“会不会成功”，不如问“我该如何准备”。</p>
+        <section aria-labelledby="question-title" className="question-panel">
+          <div className="question-panel-inner">
+            <p className="section-kicker">第一步 · 问事</p>
+            <p className="gentle-kicker">没事，慢慢说。</p>
+            <h2 id="question-title">此刻，你最想理清什么？</h2>
+            <p id="question-guidance" className="question-guidance">
+              尽量只问一件具体的事。与其问“会不会成功”，不如问“我该如何准备”。
+            </p>
 
-          <div className="mt-8">
-            <label htmlFor="question" className="sr-only">输入你想了解的事情</label>
-            <textarea
-              id="question"
-              value={question}
-              onChange={(event) => {
-                setQuestion(event.target.value);
-                setError("");
-              }}
-              placeholder="例如：我应该如何准备这次面试？"
-              rows={3}
-              maxLength={200}
-              className="paper-input text-pretty"
-              aria-describedby={error ? "question-error" : undefined}
-            />
-            <div className="mt-2 flex justify-end text-xs text-ink-400">
-              <span className="tabular-nums">{question.length} / 200</span>
+            <form onSubmit={handleSubmit} className="mt-8">
+              <label htmlFor="question" className="sr-only">输入你想了解的事情</label>
+              <div className="question-field">
+                <textarea
+                  id="question"
+                  value={question}
+                  onChange={(event) => {
+                    setQuestion(event.target.value);
+                    setError("");
+                  }}
+                  placeholder="例如：我应该如何准备这次面试？"
+                  rows={4}
+                  maxLength={200}
+                  aria-describedby={describedBy}
+                  aria-invalid={Boolean(error)}
+                />
+                <span className="tabular-nums" aria-label={`已输入 ${question.length} 个字`}>{question.length} / 200</span>
+              </div>
+
+              {error && (
+                <div id="question-error" className="mt-5 border-l-2 border-amber-700 bg-amber-50 px-4 py-3" role="alert">
+                  <p className="text-sm leading-6 text-amber-900 text-pretty">{error}</p>
+                </div>
+              )}
+
+              <label htmlFor="agree" className="consent-row">
+                <input
+                  id="agree"
+                  type="checkbox"
+                  checked={agreed}
+                  onChange={(event) => setAgreed(event.target.checked)}
+                  className="mt-1 size-4 shrink-0 rounded border-ink-300 text-jade-700 focus:ring-jade-600"
+                />
+                <span>
+                  我同意将问题与卦象发送给 AI 解读，并知悉结果仅供传统文化体验与自我观照参考。
+                </span>
+              </label>
+
+              <button type="submit" disabled={!canSubmit} className="primary-button w-full">
+                开始取数 <span aria-hidden="true">→</span>
+              </button>
+            </form>
+
+            <div className="privacy-line" aria-label="隐私说明">
+              <span>历史默认仅保存在本机</span>
+              <span>无需登录</span>
             </div>
           </div>
-
-          {error && (
-            <div id="question-error" className="mt-5 border-l-2 border-amber-700 bg-amber-50 px-4 py-3" role="alert">
-              <p className="text-sm leading-6 text-amber-900 text-pretty">{error}</p>
-            </div>
-          )}
-
-          <div className="mt-6 flex items-start gap-3 border-t border-ink-200 pt-5">
-            <input
-              id="agree"
-              type="checkbox"
-              checked={agreed}
-              onChange={(event) => setAgreed(event.target.checked)}
-              className="mt-1 size-4 rounded border-ink-300 text-jade-700 focus:ring-jade-600"
-            />
-            <label htmlFor="agree" className="text-sm leading-6 text-ink-500 text-pretty">
-              我同意将问题与卦象发送给 AI 解读，并知悉结果仅供传统文化体验与自我观照参考。
-            </label>
-          </div>
-
-          <button type="button" onClick={handleSubmit} disabled={!canSubmit} className="primary-button mt-7 w-full">
-            开始取数 <span aria-hidden="true">→</span>
-          </button>
         </section>
-      </main>
+      </div>
     </div>
   );
 }

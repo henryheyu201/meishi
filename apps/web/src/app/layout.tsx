@@ -20,9 +20,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="zh-CN">
-      <body className="min-h-dvh">
-        <main className="min-h-dvh">{children}</main>
-      </body>
+      <body className="min-h-dvh">{children}</body>
     </html>
   );
 }

@@ -4,6 +4,11 @@
 
 > 提问 → 九位数字取数 → 正统起卦 → AI 解读 → 存签
 
+## 当前版本
+
+- `Moonstone Base MVP v0.1.0`：优化目录后的 Next.js 基线版本，对应 Git 标签 `mvp-base-v0.1.0`。
+- `Moonstone Merged MVP v0.2.0`：以正式 Next.js 应用为底座，合并静态原型的视觉、起卦仪式感和离线演示兜底。
+
 ## 仓库分工
 
 - `apps/web/`：正式 Next.js / TypeScript 应用

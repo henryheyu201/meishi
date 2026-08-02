@@ -9,6 +9,8 @@ import { saveHistoryEntry } from "@/lib/history-db";
 import { savePlumEntry } from "@/lib/plum-db";
 import type { AIInterpretation, GuaResult, Hexagram } from "@/lib/types";
 
+type InterpretationSource = "ai" | "local";
+
 function Paragraphs({ text }: { text: string }) {
   const paragraphs = text.split(/\n+/).map((item) => item.trim()).filter(Boolean);
   return (
@@ -46,10 +48,14 @@ function HexagramLines({ hexagram, showMoving }: { hexagram: Hexagram; showMovin
 function ResultContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const groups = [searchParams.get("g0") || "", searchParams.get("g1") || "", searchParams.get("g2") || ""] as [string, string, string];
+  const group0 = searchParams.get("g0") || "";
+  const group1 = searchParams.get("g1") || "";
+  const group2 = searchParams.get("g2") || "";
   const [question, setQuestion] = useState<string | null>(null);
   const [result, setResult] = useState<GuaResult | null>(null);
   const [interpretation, setInterpretation] = useState<AIInterpretation | null>(null);
+  const [interpretationSource, setInterpretationSource] = useState<InterpretationSource | null>(null);
+  const [interpretationNotice, setInterpretationNotice] = useState("");
   const [activeTab, setActiveTab] = useState<"ben" | "hu" | "bian">("ben");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -67,11 +73,11 @@ function ResultContent() {
   useEffect(() => {
     if (question === null) return;
     try {
-      setResult(calculateGua(question, groups[0], groups[1], groups[2]));
+      setResult(calculateGua(question, group0, group1, group2));
     } catch (calculationError) {
       setError(calculationError instanceof Error ? calculationError.message : "起卦计算出错");
     }
-  }, [question, groups[0], groups[1], groups[2]]);
+  }, [question, group0, group1, group2]);
 
   useEffect(() => {
     if (!result) return;
@@ -87,6 +93,8 @@ function ResultContent() {
       setLoading(true);
       setError("");
       setInterpretation(null);
+      setInterpretationSource(null);
+      setInterpretationNotice("");
       try {
         const response = await fetch("/api/interpret", {
           method: "POST",
@@ -97,6 +105,8 @@ function ResultContent() {
         const payload = await response.json();
         if (!response.ok || !payload.success || !payload.data) throw new Error(payload.error || "解读服务暂时不可用");
         setInterpretation(payload.data);
+        setInterpretationSource(payload.source === "local" ? "local" : "ai");
+        setInterpretationNotice(typeof payload.notice === "string" ? payload.notice : "");
         saveHistoryEntry(result, payload.data, readingId).catch(() => {
           // Keep the result page usable if local history is unavailable.
         });
@@ -217,10 +227,20 @@ function ResultContent() {
             </div>
           )}
 
+          {interpretationSource === "local" && interpretation && !loading && (
+            <div className="service-notice mt-6" role="status">
+              <div>
+                <p className="font-medium text-ink-800">本地演示解读</p>
+                <p className="mt-1 text-sm text-ink-500">{interpretationNotice || "当前未使用在线 AI；以下内容由固定规则依据卦象生成。"}</p>
+              </div>
+              <button type="button" onClick={() => setRetryCount((count) => count + 1)} className="quiet-retry">尝试 AI 解读</button>
+            </div>
+          )}
+
           {interpretation && (
             <div className="mt-6 animate-fade-in-up">
               <div className="reading-section">
-                <h3 className="result-kicker">传统解读</h3>
+                <h3 className="result-kicker">{interpretationSource === "local" ? "本地演示解读" : "传统解读"}</h3>
                 <div className="space-y-6">
                   {[
                     ["本卦", result.benGua.name, interpretation.benGuaInterpretation],
@@ -273,7 +293,7 @@ function ResultContent() {
               onClick={archive}
               disabled={!interpretation || loading || archiveState === "saving" || archiveState === "saved"}
               className="primary-button flex-1"
-              title={!interpretation ? "AI 解读生成后即可存为梅花" : undefined}
+              title={!interpretation ? "解读生成后即可存为梅花" : undefined}
             >
               {archiveState === "saving" ? "正在保存…" : archiveState === "saved" ? "已存为梅花" : "存为梅花"}
             </button>
@@ -285,7 +305,8 @@ function ResultContent() {
         </section>
 
         <footer className="mt-12 border-t border-ink-200 py-7 text-center text-xs leading-6 text-ink-400">
-          梅事仅作传统文化体验与自我观照，内容由 AI 生成，不构成预测或专业建议。
+          <p>梅事仅作传统文化体验与自我观照，解读可能由 AI 或本地规则生成，不构成预测或专业建议。</p>
+          <p className="mt-1 tabular-nums">Moonstone Merged MVP v0.2.0</p>
         </footer>
       </div>
     </div>

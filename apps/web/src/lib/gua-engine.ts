@@ -17,8 +17,8 @@ import {
 /**
  * 梅事起卦规则 v1 — 唯一权威计算引擎
  *
- * 下卦 = 第一组整数 % 8，余0为坤8
- * 上卦 = 第二组整数 % 8，余0为坤8
+ * 上卦 = 第一组整数 % 8，余0为坤8
+ * 下卦 = 第二组整数 % 8，余0为坤8
  * 动爻 = 第三组整数 % 6，余0为第六爻
  */
 
@@ -224,8 +224,8 @@ export function calculateGua(
   const n3 = parseInt(group3, 10);
 
   // Calculate trigrams and moving line
-  const lowerNum = calcTrigramNum(n1);
-  const upperNum = calcTrigramNum(n2);
+  const upperNum = calcTrigramNum(n1);
+  const lowerNum = calcTrigramNum(n2);
   const movingLine = calcMovingLine(n3);
 
   // Build hexagrams
