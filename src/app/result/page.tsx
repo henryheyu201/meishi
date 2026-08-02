@@ -20,6 +20,31 @@ function Paragraphs({ text }: { text: string }) {
   );
 }
 
+function ActionReference({ text }: { text: string }) {
+  const lines = text.split(/\r?\n/).map((item) => item.trim()).filter(Boolean);
+  const paragraphs: string[] = [];
+  const actions: string[] = [];
+
+  lines.forEach((line) => {
+    const action = line.match(/^(?:[-•]|\d+[.、])\s*(.+)$/);
+    if (action) actions.push(action[1]);
+    else paragraphs.push(line);
+  });
+
+  if (actions.length === 0) return <Paragraphs text={text} />;
+
+  return (
+    <div className="space-y-3">
+      {paragraphs.map((paragraph, index) => (
+        <p key={`${index}-${paragraph.slice(0, 16)}`} className="text-sm leading-7 text-ink-700 text-pretty">{paragraph}</p>
+      ))}
+      <ul className="list-disc space-y-2 pl-5 text-sm leading-7 text-ink-700 marker:text-jade-600">
+        {actions.map((action, index) => <li key={`${index}-${action.slice(0, 16)}`}>{action}</li>)}
+      </ul>
+    </div>
+  );
+}
+
 function HexagramLines({ hexagram, showMoving }: { hexagram: Hexagram; showMoving: boolean }) {
   return (
     <div className="space-y-0.5">
@@ -232,6 +257,10 @@ function ResultContent() {
                       <div className="mt-2"><Paragraphs text={text} /></div>
                     </div>
                   ))}
+                  <div className="border-t border-ink-200 pt-5">
+                    <h4 className="text-sm font-medium text-ink-800">综合解读</h4>
+                    <div className="mt-2"><Paragraphs text={interpretation.overallInterpretation} /></div>
+                  </div>
                   <div className="mt-5 border-l-2 border-jade-500 bg-jade-50/60 px-4 py-3">
                     <p className="text-sm font-medium text-ink-800">体 {result.ti.name}（{result.ti.element}） · 用 {result.yong.name}（{result.yong.element}） · {result.tiYongRelation}</p>
                     <p className="mt-1 text-sm leading-7 text-ink-600">{result.elementInteraction}</p>
@@ -240,7 +269,7 @@ function ResultContent() {
               </div>
               <div className="reading-section border-b border-ink-200">
                 <h3 className="result-kicker">行动参考</h3>
-                <Paragraphs text={interpretation.modernReflection} />
+                <ActionReference text={interpretation.modernReflection} />
               </div>
             </div>
           )}

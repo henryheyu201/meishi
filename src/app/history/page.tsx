@@ -20,7 +20,7 @@ function getInterpretation(entry: HistoryEntry) {
     ben: value.benGuaInterpretation || "",
     hu: value.huGuaInterpretation || "",
     bian: value.bianGuaInterpretation || "",
-    legacy: value.traditionalInterpretation || value.judgment || "",
+    overall: value.overallInterpretation || value.traditionalInterpretation || value.judgment || "",
     modern: value.modernReflection || [value.development, value.advice].filter(Boolean).join("\n") || "",
   };
 }
@@ -156,7 +156,7 @@ export default function HistoryPage() {
                         {copy.ben && <div><h3 className="font-medium text-ink-800">本卦 · {selected.result.benGua.name}</h3><p className="mt-1 whitespace-pre-line">{copy.ben}</p></div>}
                         {copy.hu && <div><h3 className="font-medium text-ink-800">互卦 · {selected.result.huGua.name}</h3><p className="mt-1 whitespace-pre-line">{copy.hu}</p></div>}
                         {copy.bian && <div><h3 className="font-medium text-ink-800">变卦 · {selected.result.bianGua.name}</h3><p className="mt-1 whitespace-pre-line">{copy.bian}</p></div>}
-                        {copy.legacy && <p className="whitespace-pre-line">{copy.legacy}</p>}
+                        {copy.overall && <div className="border-t border-ink-200 pt-4"><h3 className="font-medium text-ink-800">综合解读</h3><p className="mt-1 whitespace-pre-line">{copy.overall}</p></div>}
                       </section>
                       {copy.modern && <section className="mt-6 border-t border-ink-200 pt-5"><h3 className="result-kicker">当代转译与反思</h3><p className="mt-2 whitespace-pre-line text-sm leading-7 text-ink-600">{copy.modern}</p></section>}
                     </>

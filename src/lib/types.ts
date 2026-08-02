@@ -18,6 +18,21 @@ export type TiYongRelationship =
   | "用克体" // 克 — being controlled (unfavorable)
   | "体用比和"; // harmonious
 
+/** 其他卦对原体卦的五行作用 */
+export type InfluenceRelation =
+  | "生体"
+  | "克体"
+  | "比和"
+  | "体生"
+  | "体克";
+
+/** 参与综合判断的卦象位置 */
+export type InfluenceRole =
+  | "本卦用卦"
+  | "体互卦"
+  | "用互卦"
+  | "变卦用卦";
+
 /** 八卦定义 */
 export interface Trigram {
   number: TrigramNumber;
@@ -57,6 +72,22 @@ export interface Hexagram {
   index: number;
 }
 
+/** 单个卦对原体卦的作用事实 */
+export interface GuaInfluence {
+  role: InfluenceRole;
+  trigram: Trigram;
+  relation: InfluenceRelation;
+}
+
+/** 全部作用关系的数量统计 */
+export interface InfluenceCounts {
+  nourishingTi: number; // 生体
+  restrainingTi: number; // 克体
+  sameElement: number; // 比和
+  drainingTi: number; // 体生
+  controlledByTi: number; // 体克
+}
+
 /** 计算结果 */
 export interface GuaResult {
   // Input
@@ -79,6 +110,10 @@ export interface GuaResult {
   yong: Trigram; // 用卦
   tiYongRelation: TiYongRelationship;
 
+  // 本卦用卦、体互、用互、变卦用卦相对原体卦的锁定事实
+  influences: GuaInfluence[];
+  influenceCounts: InfluenceCounts;
+
   // Five element interaction description
   elementInteraction: string;
 }
@@ -88,6 +123,7 @@ export interface AIInterpretation {
   benGuaInterpretation: string; // 本卦解读
   huGuaInterpretation: string; // 互卦解读
   bianGuaInterpretation: string; // 变卦解读
+  overallInterpretation: string; // 三卦综合解读
   modernReflection: string; // 当代转译与反思问题
 }
 

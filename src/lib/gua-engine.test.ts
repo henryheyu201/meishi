@@ -46,10 +46,17 @@ export function runTests(): void {
   assert(golden.benGua.lines[2].isMoving, "本卦第三爻应标记为动爻");
   assert(golden.ti.number === golden.benGua.trigrams.upper.number, "动爻1-3时上卦为体");
   assert(golden.yong.number === golden.benGua.trigrams.lower.number, "动爻1-3时下卦为用");
+  assert(golden.influences.length === 4, "综合判断应包含本卦用卦、体互、用互、变卦用卦");
+  assert(golden.influences[1].role === "体互卦" && golden.influences[1].trigram.number === golden.huGua.trigrams.upper.number, "体在上时互卦上卦应为体互");
+  assert(golden.influences[2].role === "用互卦" && golden.influences[2].trigram.number === golden.huGua.trigrams.lower.number, "体在上时互卦下卦应为用互");
+  assert(golden.influences[3].trigram.number === golden.bianGua.trigrams.lower.number, "动爻在下时变卦下卦应为变卦用卦");
 
   const upperMoving = calculateGua("体用", "001", "003", "004");
   assert(upperMoving.ti.number === upperMoving.benGua.trigrams.lower.number, "动爻4-6时下卦为体");
   assert(upperMoving.yong.number === upperMoving.benGua.trigrams.upper.number, "动爻4-6时上卦为用");
+  assert(upperMoving.influences[1].trigram.number === upperMoving.huGua.trigrams.lower.number, "体在下时互卦下卦应为体互");
+  assert(upperMoving.influences[2].trigram.number === upperMoving.huGua.trigrams.upper.number, "体在下时互卦上卦应为用互");
+  assert(upperMoving.influences[3].trigram.number === upperMoving.bianGua.trigrams.upper.number, "动爻在上时变卦上卦应为变卦用卦");
 
   const leadingZero = calculateGua("前导零", "012", "003", "000");
   assert(leadingZero.groups[0] === "012" && leadingZero.groupInts[0] === 12, "前导零须保留展示并按整数计算");
@@ -66,6 +73,16 @@ export function runTests(): void {
         assert(result.benGua.name === getHexagramInfo(upper as TrigramNumber, lower as TrigramNumber).name, `状态 ${upper}-${lower}-${moving} 本卦有效`);
         assert(result.huGua.lines.length === 6 && result.bianGua.lines.length === 6, `状态 ${upper}-${lower}-${moving} 派生卦有效`);
         assert(changedLineCount(result.benGua, result.bianGua) === 1, `状态 ${upper}-${lower}-${moving} 只翻一爻`);
+        const relationMap = {
+          用生体: "生体",
+          用克体: "克体",
+          体用比和: "比和",
+          体生用: "体生",
+          体克用: "体克",
+        } as const;
+        assert(result.influences[0].relation === relationMap[result.tiYongRelation], `状态 ${upper}-${lower}-${moving} 本卦用卦关系一致`);
+        const countTotal = Object.values(result.influenceCounts).reduce((sum, count) => sum + count, 0);
+        assert(countTotal === 4, `状态 ${upper}-${lower}-${moving} 作用关系统计完整`);
       }
     }
   }

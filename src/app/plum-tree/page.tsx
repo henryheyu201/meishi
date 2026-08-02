@@ -21,12 +21,12 @@ type StoredInterpretation = Partial<AIInterpretation> & {
 
 function getInterpretationText(entry: HistoryEntry) {
   const interpretation = entry.interpretation as StoredInterpretation | null;
-  if (!interpretation) return { ben: "", hu: "", bian: "", legacy: "本次未生成 AI 解读。", modern: "" };
+  if (!interpretation) return { ben: "", hu: "", bian: "", overall: "本次未生成 AI 解读。", modern: "" };
   return {
     ben: interpretation.benGuaInterpretation || "",
     hu: interpretation.huGuaInterpretation || "",
     bian: interpretation.bianGuaInterpretation || "",
-    legacy: interpretation.traditionalInterpretation || interpretation.judgment || "",
+    overall: interpretation.overallInterpretation || interpretation.traditionalInterpretation || interpretation.judgment || "",
     modern: interpretation.modernReflection || [interpretation.development, interpretation.advice].filter(Boolean).join("\n") || "",
   };
 }
@@ -178,7 +178,7 @@ export default function PlumTreePage() {
                         {copy.ben && <div><h4 className="font-medium text-ink-800">本卦 · {selected.result.benGua.name}</h4><p className="mt-1 whitespace-pre-line">{copy.ben}</p></div>}
                         {copy.hu && <div><h4 className="font-medium text-ink-800">互卦 · {selected.result.huGua.name}</h4><p className="mt-1 whitespace-pre-line">{copy.hu}</p></div>}
                         {copy.bian && <div><h4 className="font-medium text-ink-800">变卦 · {selected.result.bianGua.name}</h4><p className="mt-1 whitespace-pre-line">{copy.bian}</p></div>}
-                        {copy.legacy && <p className="whitespace-pre-line">{copy.legacy}</p>}
+                        {copy.overall && <div className="border-t border-ink-200 pt-4"><h4 className="font-medium text-ink-800">综合解读</h4><p className="mt-1 whitespace-pre-line">{copy.overall}</p></div>}
                       </div>
                     </section>
                     {copy.modern && <section className="mt-6"><h3 className="result-kicker">当代转译与反思</h3><p className="mt-2 whitespace-pre-line text-sm leading-7 text-ink-600">{copy.modern}</p></section>}
