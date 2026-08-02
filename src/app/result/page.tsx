@@ -220,7 +220,7 @@ function ResultContent() {
           {interpretation && (
             <div className="mt-6 animate-fade-in-up">
               <div className="reading-section">
-                <h3 className="result-kicker">传统解读</h3>
+                <h3 className="result-kicker">卦象解读</h3>
                 <div className="space-y-6">
                   {[
                     ["本卦", result.benGua.name, interpretation.benGuaInterpretation],
@@ -239,7 +239,7 @@ function ResultContent() {
                 </div>
               </div>
               <div className="reading-section border-b border-ink-200">
-                <h3 className="result-kicker">当代转译与反思</h3>
+                <h3 className="result-kicker">行动参考</h3>
                 <Paragraphs text={interpretation.modernReflection} />
               </div>
             </div>
@@ -248,9 +248,9 @@ function ResultContent() {
 
         <section aria-labelledby="next-step-title" className="mt-12 pt-10">
           <p className="section-kicker">第五步 · 落子</p>
-          <h2 id="next-step-title" className="mt-2 font-serif text-2xl font-semibold text-ink-900">写下行动</h2>
-          <p className="mt-2 text-sm leading-7 text-ink-500">不必宏大，留下一件接下来愿意尝试的小事。此项可不填。</p>
-          <label htmlFor="next-step" className="sr-only">行动</label>
+          <h2 id="next-step-title" className="mt-2 font-serif text-2xl font-semibold text-ink-900">预期及行动</h2>
+          <p className="mt-2 text-sm leading-7 text-ink-500">写下你的想法或愿意接下来去做的小事，可保存为专属梅花树上的一朵梅花</p>
+          <label htmlFor="next-step" className="sr-only">预期及行动</label>
           <textarea
             id="next-step"
             value={nextStep}
