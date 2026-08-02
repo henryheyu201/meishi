@@ -1,6 +1,6 @@
 /** 用户主动“存为梅花”的本地归档。 */
 
-import type { HistoryEntry, GuaResult, AIInterpretation } from "./types";
+import type { PlumEntry, HistoryEntry, GuaResult, AIInterpretation } from "./types";
 
 const DB_NAME = "meishi-plum-tree";
 const DB_VERSION = 1;
@@ -30,15 +30,19 @@ export async function savePlumEntry(
   interpretation: AIInterpretation | null,
   nextStep = ""
 ): Promise<string> {
+  const trimmedNextStep = nextStep.trim();
+  if (!trimmedNextStep) {
+    throw new Error("请先写下最小行动");
+  }
   const id = `plum_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
-  const entry: HistoryEntry = {
+  const entry: PlumEntry = {
     id,
     timestamp: Date.now(),
     question: result.question,
     groups: result.groups,
     result,
     interpretation,
-    nextStep: nextStep.trim() || undefined,
+    nextStep: trimmedNextStep,
   };
   const db = await openDB();
   return new Promise((resolve, reject) => {
@@ -55,7 +59,7 @@ export async function savePlumEntry(
   });
 }
 
-export async function getPlumEntries(): Promise<HistoryEntry[]> {
+export async function getPlumEntries(): Promise<PlumEntry[]> {
   try {
     const db = await openDB();
     return new Promise((resolve, reject) => {
@@ -63,7 +67,11 @@ export async function getPlumEntries(): Promise<HistoryEntry[]> {
       const request = transaction.objectStore(STORE_NAME).index("timestamp").getAll();
       request.onsuccess = () => {
         db.close();
-        resolve((request.result as HistoryEntry[]).sort((a, b) => b.timestamp - a.timestamp));
+        const entries = (request.result as HistoryEntry[]).map((entry) => ({
+          ...entry,
+          nextStep: typeof entry.nextStep === "string" ? entry.nextStep.trim() : "",
+        })) as PlumEntry[];
+        resolve(entries.sort((a, b) => b.timestamp - a.timestamp));
       };
       request.onerror = () => {
         db.close();

@@ -9,13 +9,18 @@ import { saveHistoryEntry } from "@/lib/history-db";
 import { savePlumEntry } from "@/lib/plum-db";
 import type { AIInterpretation, GuaResult, Hexagram } from "@/lib/types";
 
-function Paragraphs({ text }: { text: string }) {
+function Paragraphs({ text, emphasizeLabels = false }: { text: string; emphasizeLabels?: boolean }) {
   const paragraphs = text.split(/\n+/).map((item) => item.trim()).filter(Boolean);
   return (
     <div className="space-y-3">
-      {paragraphs.map((paragraph, index) => (
-        <p key={`${index}-${paragraph.slice(0, 16)}`} className="text-sm leading-7 text-ink-700 text-pretty">{paragraph}</p>
-      ))}
+      {paragraphs.map((paragraph, index) => {
+        const labeledParagraph = emphasizeLabels ? paragraph.match(/^(传统象意：|现实含义：)(.*)$/) : null;
+        return (
+          <p key={`${index}-${paragraph.slice(0, 16)}`} className="text-sm leading-7 text-ink-700 text-pretty">
+            {labeledParagraph ? <><strong className="font-semibold text-ink-800">{labeledParagraph[1]}</strong>{labeledParagraph[2]}</> : paragraph}
+          </p>
+        );
+      })}
     </div>
   );
 }
@@ -137,7 +142,7 @@ function ResultContent() {
   }, [readingId, result, retryCount]);
 
   const archive = useCallback(async () => {
-    if (!result || archiveState === "saving" || archiveState === "saved") return;
+    if (!result || !nextStep.trim() || archiveState === "saving" || archiveState === "saved") return;
     setArchiveState("saving");
     try {
       await savePlumEntry(result, interpretation, nextStep);
@@ -181,13 +186,15 @@ function ResultContent() {
         </header>
 
         <div className="mb-9 max-w-3xl">
-          <p className="result-kicker mb-2">所问</p>
-          <h1 className="font-serif text-2xl leading-10 text-ink-900 text-balance">{result.question}</h1>
-          <p className="mt-2 text-sm text-ink-400 tabular-nums">取数 {result.groups.join(" · ")}</p>
+          <p className="result-kicker mb-3">占问问题</p>
+          <div className="question-panel">
+            <h1 className="font-serif text-2xl leading-10 text-ink-900 text-balance">{result.question}</h1>
+            <p className="mt-2 text-sm text-ink-400 tabular-nums">取数 {result.groups.join(" · ")}</p>
+          </div>
         </div>
 
-        <section aria-label="第三步：看卦" className="animate-fade-in-up">
-          <p className="section-kicker">第三步 · 看卦</p>
+        <section aria-labelledby="gua-step-title" className="animate-fade-in-up">
+          <h2 id="gua-step-title" className="step-title">第三步 · 看卦</h2>
           <div className="mt-5 grid grid-cols-3 border-y border-ink-200">
             {tabs.map((tab) => (
               <button
@@ -226,8 +233,8 @@ function ResultContent() {
           </div>
         </section>
 
-        <section aria-label="第四步：观照" className="pt-10">
-          <p className="section-kicker">第四步 · 观照</p>
+        <section aria-labelledby="reflection-step-title" className="pt-10">
+          <h2 id="reflection-step-title" className="step-title">第四步 · 分析</h2>
 
           {loading && (
             <div className="mt-6 border-y border-ink-200 py-10 text-center" aria-busy="true" aria-live="polite">
@@ -247,6 +254,10 @@ function ResultContent() {
               <div className="reading-section">
                 <h3 className="result-kicker">卦象解读</h3>
                 <div className="space-y-6">
+                  <div className="mt-5 border-l-2 border-jade-500 bg-jade-50/60 px-4 py-3">
+                    <p className="text-sm font-medium text-ink-800">体 {result.ti.name}（{result.ti.element}） · 用 {result.yong.name}（{result.yong.element}） · {result.tiYongRelation}</p>
+                    <p className="mt-1 text-sm leading-7 text-ink-600">{result.elementInteraction}</p>
+                  </div>
                   {[
                     ["本卦", result.benGua.name, interpretation.benGuaInterpretation],
                     ["互卦", result.huGua.name, interpretation.huGuaInterpretation],
@@ -254,16 +265,12 @@ function ResultContent() {
                   ].map(([kind, name, text]) => (
                     <div key={kind}>
                       <h4 className="text-sm font-medium text-ink-800">{kind} · {name}</h4>
-                      <div className="mt-2"><Paragraphs text={text} /></div>
+                      <div className="mt-2"><Paragraphs text={text} emphasizeLabels /></div>
                     </div>
                   ))}
                   <div className="border-t border-ink-200 pt-5">
                     <h4 className="text-sm font-medium text-ink-800">综合解读</h4>
                     <div className="mt-2"><Paragraphs text={interpretation.overallInterpretation} /></div>
-                  </div>
-                  <div className="mt-5 border-l-2 border-jade-500 bg-jade-50/60 px-4 py-3">
-                    <p className="text-sm font-medium text-ink-800">体 {result.ti.name}（{result.ti.element}） · 用 {result.yong.name}（{result.yong.element}） · {result.tiYongRelation}</p>
-                    <p className="mt-1 text-sm leading-7 text-ink-600">{result.elementInteraction}</p>
                   </div>
                 </div>
               </div>
@@ -276,10 +283,10 @@ function ResultContent() {
         </section>
 
         <section aria-labelledby="next-step-title" className="mt-12 pt-10">
-          <p className="section-kicker">第五步 · 落子</p>
-          <h2 id="next-step-title" className="mt-2 font-serif text-2xl font-semibold text-ink-900">预期及行动</h2>
-          <p className="mt-2 text-sm leading-7 text-ink-500">写下你的想法或愿意接下来去做的小事，可保存为专属梅花树上的一朵梅花</p>
-          <label htmlFor="next-step" className="sr-only">预期及行动</label>
+          <h2 id="next-step-title" className="step-title">第五步 · 许愿</h2>
+          <p className="mt-4 font-serif text-xl font-semibold text-ink-900">给自己一句美好的祝愿吧</p>
+          <p id="next-step-guide" className="mt-2 text-sm leading-7 text-ink-500">写下此刻想送给自己的祝愿，也可以留下一件愿意去做的小事，让它随这次问事开成一朵梅花。</p>
+          <label htmlFor="next-step" className="sr-only">给自己的祝愿</label>
           <textarea
             id="next-step"
             value={nextStep}
@@ -288,28 +295,33 @@ function ResultContent() {
               if (archiveState === "error") setArchiveState("idle");
             }}
             disabled={archiveState === "saved"}
+            required
+            aria-required="true"
+            aria-describedby="next-step-guide next-step-help next-step-count"
             maxLength={200}
             rows={3}
-            className="paper-input mt-5 text-base"
+            placeholder="愿我……"
+            className="paper-input question-input mt-5 text-base"
           />
-          <div className="mt-2 flex items-center justify-between text-xs text-ink-400">
-            <span>梅花仅保存在当前浏览器</span><span className="tabular-nums">{nextStep.length} / 200</span>
+          <div className="mt-2 flex items-start justify-between gap-4 text-xs text-ink-400">
+            <span id="next-step-help">写下这份祝愿，让你的梅树开出属于自己的花。</span>
+            <span id="next-step-count" className="shrink-0 tabular-nums">{nextStep.length} / 200</span>
           </div>
 
           <div className="mt-6 flex flex-col gap-3 sm:flex-row">
             <button
               type="button"
               onClick={archive}
-              disabled={!interpretation || loading || archiveState === "saving" || archiveState === "saved"}
+              disabled={!interpretation || loading || !nextStep.trim() || archiveState === "saving" || archiveState === "saved"}
               className="primary-button flex-1"
-              title={!interpretation ? "AI 解读生成后即可存为梅花" : undefined}
+              title={!interpretation ? "AI 解读生成后即可存为梅花" : !nextStep.trim() ? "请先写下给自己的祝愿" : undefined}
             >
               {archiveState === "saving" ? "正在保存…" : archiveState === "saved" ? "已存为梅花" : "存为梅花"}
             </button>
             <Link href="/plum-tree" className="secondary-button flex-1">查看梅树</Link>
           </div>
           <p className={`mt-3 text-sm ${archiveState === "error" ? "text-red-700" : "text-jade-700"}`} role="status" aria-live="polite">
-            {archiveState === "saved" ? "这次观照已化作一朵梅花。" : archiveState === "error" ? "保存失败，请稍后再试。" : ""}
+            {archiveState === "saved" ? "你写给自己的美好祝愿，已经化作梅树上属于你的一朵花。" : archiveState === "error" ? "保存失败，请稍后再试。" : ""}
           </p>
         </section>
 

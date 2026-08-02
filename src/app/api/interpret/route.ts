@@ -29,7 +29,7 @@ const SYSTEM_PROMPT = `你是“梅事”的AI传统文化解读助手。你的�
 9. 行动参考的第一句话必须直接回应原问题，并使用原问题中的关键对象。所谓“具体”是与当前问题高度相关，而不是机械添加数字、期限、备选方案或流程。每条建议都要通过“问题替换测试”：如果把原问题换成完全不同的话题仍能原样成立，就说明过于笼统，必须重写。
 10. 行动项的表达形式由问题决定，可以是一次选择、一个操作、一次沟通、一项观察或一个验证动作。每项至少包含明确动作和与原问题直接相关的对象；只有确有必要时才增加条件、时间、数量或备选方案。不得擅自假设用户没有提供的预算、地点、健康状况、个人偏好、他人态度或现实条件。
 11. 禁止单独使用“灵活应对、提前准备、保持开放、关注变化、做好备选、谨慎推进”等通用话术。若这些意思确实适用，必须说明针对什么对象、具体做什么，以及用什么现实信号判断下一步。
-12. 本卦、互卦、变卦三个专业段落可以使用必要的传统术语；综合解读必须改用普通人容易理解的白话，避免连续堆叠“生体、克体、体用”等术语。若必须出现术语，应立即解释它在用户这件事中的现实含义。
+12. 本卦、互卦、变卦各自必须分成两段：第一段以“传统象意：”开头，只保留必要的卦名、体用、五行关系等传统术语，并立即用白话解释术语；第二段以“现实含义：”开头，不再堆叠专业术语，直接说明它对用户所问之事的现实意义。两段之间换行。综合解读也必须使用普通人容易理解的白话。
 13. 综合解读应先明确回应用户最关心的核心问题，再说明依据、发展过程和成立条件；表达要具体，但不得使用确定性预言。
 14. 语言克制、温和、简明，不营造神秘权威感，始终使用中文。`;
 
@@ -57,10 +57,11 @@ ${data.influences.map((item) => `- ${item.role}：${item.trigram.name}（${item.
 
 只输出纯JSON，不要使用Markdown代码块：
 {
-  "benGuaInterpretation": "只解读本卦的当前状态，并解释体用及五行关系。1个短段落。",
-  "huGuaInterpretation": "只解读互卦所示的中间过程，体现体互、用互对体卦的不同作用。1个短段落。",
-  "bianGuaInterpretation": "只解读变卦所示的后续变化方向，依据变卦用卦与原体卦的关系。1个短段落。",
+  "benGuaInterpretation": "只解读本卦的当前状态。分成两个短段落，第一段以‘传统象意：’开头，说明必要的体用及五行关系并立即白话解释；第二段以‘现实含义：’开头，只用白话说明当前状态对用户问题的意义。两段用换行分隔。",
+  "huGuaInterpretation": "只解读互卦所示的中间过程。分成两个短段落，第一段以‘传统象意：’开头，说明体互、用互对体卦的作用并立即白话解释；第二段以‘现实含义：’开头，只用白话说明发展过程对用户问题的意义。两段用换行分隔。",
+  "bianGuaInterpretation": "只解读变卦所示的后续变化方向。分成两个短段落，第一段以‘传统象意：’开头，说明变卦用卦与原体卦的关系并立即白话解释；第二段以‘现实含义：’开头，只用白话说明后续变化对用户问题的意义。两段用换行分隔。",
   "overallInterpretation": "必须结合用户所问，用普通人容易理解的白话，先直接说明这组卦象对该问题意味着什么，再说明当前状态、发展过程、后续趋势、可能的转折和限制条件。不得只复述卦名、五行或生克术语。1至2个短段落。",
+  "plumSummary": "用普通人容易理解的白话，把这组卦象对用户问题的核心判断压缩为一句话，不超过60字。",
   "actionReference": {
     "assessment": "第一句话直接回答用户所问，使用原问题的关键对象，并给出与该问题最匹配的具体回应；回应可以是选择、判断、重点或近期方向，不要强行套用固定形式。随后融合整体趋势与一个核心矛盾。不添加小标题。",
     "strategy": "从顺势推进、等待观察、调整策略、收缩防守中选择一个主策略，但不要只写策略名称；根据当前问题的领域和诉求，把它转成合适的现实建议，并提醒1至2个具体风险。不要机械添加备选方案、时间表或数量。1个短段落，不添加小标题，不以问题结尾。",
@@ -159,6 +160,8 @@ export async function POST(request: NextRequest) {
         !data.bianGuaInterpretation.trim() ||
         typeof data.overallInterpretation !== "string" ||
         !data.overallInterpretation.trim() ||
+        typeof data.plumSummary !== "string" ||
+        !data.plumSummary.trim() ||
         typeof data.actionReference !== "object" ||
         data.actionReference === null ||
         Array.isArray(data.actionReference)
@@ -184,6 +187,7 @@ export async function POST(request: NextRequest) {
       const huGuaInterpretation = removeUnverifiedCitations(data.huGuaInterpretation);
       const bianGuaInterpretation = removeUnverifiedCitations(data.bianGuaInterpretation);
       const overallInterpretation = removeUnverifiedCitations(data.overallInterpretation);
+      const plumSummary = removeUnverifiedCitations(data.plumSummary);
       const actionAssessment = removeUnverifiedCitations(actionReference.assessment);
       const actionStrategy = removeUnverifiedCitations(actionReference.strategy);
       const actionItems = (actionReference.actions as string[]).map(removeUnverifiedCitations);
@@ -192,7 +196,7 @@ export async function POST(request: NextRequest) {
         actionStrategy,
         ...actionItems.map((action) => `- ${action}`),
       ].join("\n");
-      if (!benGuaInterpretation || !huGuaInterpretation || !bianGuaInterpretation || !overallInterpretation || !modernReflection) {
+      if (!benGuaInterpretation || !huGuaInterpretation || !bianGuaInterpretation || !overallInterpretation || !plumSummary || !modernReflection) {
         return NextResponse.json({ success: false, error: "AI解读包含未经提供的引用，请重新生成" }, { status: 502 });
       }
       if (!actionAssessment || !actionStrategy || actionItems.some((action) => !action)) {
@@ -206,6 +210,7 @@ export async function POST(request: NextRequest) {
           huGuaInterpretation,
           bianGuaInterpretation,
           overallInterpretation,
+          plumSummary,
           modernReflection,
         },
       });

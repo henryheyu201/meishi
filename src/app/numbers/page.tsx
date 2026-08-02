@@ -89,8 +89,11 @@ export default function NumbersPage() {
 
       <main className="mx-auto grid max-w-6xl gap-10 px-5 py-10 sm:px-8 sm:py-14 lg:grid-cols-[1fr_1.05fr] lg:gap-20">
         <section>
-          <p className="section-kicker">第二步 · 取数</p>
-          <h1 className="mt-3 max-w-xl font-serif text-2xl leading-10 text-ink-900 text-balance">{question}</h1>
+          <h1 className="step-title text-balance">第二步 · 取数</h1>
+          <div className="question-panel mt-5 max-w-xl">
+            <p className="font-serif text-xl leading-8 text-ink-900 text-balance">{question}</p>
+            <p className="mt-2 text-sm leading-7 text-ink-500">不必计算，也不必寻找特殊含义，只需随心选择九位数字。</p>
+          </div>
 
           <div className="mt-9 space-y-3" aria-label="三组取数进度">
             {GROUPS.map((group, groupIndex) => {
@@ -130,9 +133,7 @@ export default function NumbersPage() {
         </section>
 
         <section className="lg:border-l lg:border-ink-200 lg:pl-16" aria-label="选择数字">
-          <p className="text-base leading-8 text-ink-600">不必计算，也不必寻找特殊含义，只选此刻首先注意到的数字。</p>
-
-          <div className="mt-9 grid grid-cols-5 place-items-center gap-x-3 gap-y-5 sm:gap-x-5 sm:gap-y-7">
+          <div className="grid grid-cols-5 place-items-center gap-x-3 gap-y-5 sm:gap-x-5 sm:gap-y-7">
             {DIGITS.map((digit) => (
               <button key={digit} type="button" onClick={() => selectDigit(digit)} disabled={isComplete} className="plum-choice" aria-label={`选择数字 ${digit}`}>
                 {[0, 1, 2, 3, 4].map((petal) => (

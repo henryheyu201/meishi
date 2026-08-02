@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import BrandMark from "@/components/BrandMark";
 import { classifyQuestionRisk, getQuestionRiskMessage } from "@/lib/question-safety";
 
-const STEPS = ["问事", "取数", "看卦", "观照", "落子"];
+const STEPS = ["问事", "取数", "看卦", "分析", "许愿"];
 
 export default function QuestionPage() {
   const router = useRouter();
@@ -74,9 +74,12 @@ export default function QuestionPage() {
         </section>
 
         <section aria-labelledby="question-title" className="px-5 py-11 sm:px-8 sm:py-14 lg:border-l lg:border-jade-900/15 lg:px-14 lg:py-20">
-          <p className="section-kicker">第一步 · 问事</p>
-          <h2 id="question-title" className="mt-3 font-serif text-2xl font-semibold text-ink-900 text-balance">此刻，你最想看清什么？</h2>
-          <p className="mt-3 text-sm leading-7 text-ink-500">尽量只问一件具体的事。与其问“会不会成功”，不如问“我该如何准备”。</p>
+          <h2 id="question-title" className="step-title text-balance">第一步 · 问事</h2>
+          <p className="mt-4 font-serif text-xl font-semibold text-ink-900 text-balance">此刻，你最想看清什么？</p>
+          <div className="mt-3 space-y-1 text-sm leading-7 text-ink-500 text-pretty">
+            <p>何事无声，却在心头最响？</p>
+            <p>一念复来，便是所问。</p>
+          </div>
 
           <div className="mt-8">
             <label htmlFor="question" className="sr-only">输入你想了解的事情</label>
@@ -90,7 +93,7 @@ export default function QuestionPage() {
               placeholder="例如：我应该如何准备这次面试？"
               rows={3}
               maxLength={200}
-              className="paper-input text-pretty"
+              className="paper-input question-input text-pretty"
               aria-describedby={error ? "question-error" : undefined}
             />
             <div className="mt-2 flex justify-end text-xs text-ink-400">

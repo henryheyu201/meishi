@@ -53,9 +53,10 @@ export default function PrivacyPage() {
             </p>
             <ul className="list-disc pl-4 mt-2 space-y-1">
               <li><strong>历史签文：</strong>每次形成卦象后自动保存问题、取数、卦象和 AI 解读。</li>
-              <li><strong>存为梅花：</strong>仅在用户主动点击后，将本次结果和可选的行动保存到梅树。</li>
+              <li><strong>存为梅花：</strong>仅在用户填写最小行动并主动点击后，将本次结果和行动保存到梅树。</li>
               <li>历史签文与梅树数据彼此独立，删除一处不会影响另一处。</li>
               <li>用户可以分别删除单条记录或清空全部内容，数据不会上传至服务器。</li>
+              <li><strong>树洞对话：</strong>聊天记录与参考记录选择保存在当前浏览器；用户确认后，本次选择的梅花信息和对话内容会临时发送给 AI 生成回复，服务端不保存对话。</li>
               <li>清除浏览器数据或卸载浏览器可能导致历史记录丢失。</li>
             </ul>
           </section>

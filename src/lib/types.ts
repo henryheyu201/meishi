@@ -124,6 +124,7 @@ export interface AIInterpretation {
   huGuaInterpretation: string; // 互卦解读
   bianGuaInterpretation: string; // 变卦解读
   overallInterpretation: string; // 三卦综合解读
+  plumSummary?: string; // 一句卦象总结，旧记录可能没有
   modernReflection: string; // 当代转译与反思问题
 }
 
@@ -136,6 +137,27 @@ export interface HistoryEntry {
   result: GuaResult;
   interpretation: AIInterpretation | null;
   nextStep?: string;
+}
+
+/** 新生成的梅花必须带有用户确认的最小行动。 */
+export interface PlumEntry extends Omit<HistoryEntry, "nextStep"> {
+  nextStep: string;
+}
+
+export type TreeHoleMessageRole = "user" | "assistant";
+
+export interface TreeHoleMessage {
+  id: string;
+  role: TreeHoleMessageRole;
+  content: string;
+  timestamp: number;
+}
+
+export interface TreeHoleState {
+  id: "main";
+  messages: TreeHoleMessage[];
+  selectedPlumIds: string[];
+  updatedAt: number;
 }
 
 /** API 请求 */

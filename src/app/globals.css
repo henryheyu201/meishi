@@ -66,6 +66,24 @@ textarea:focus-visible {
   font-size: 0.7rem;
 }
 
+.step-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--jade);
+  font-family: var(--font-serif);
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.step-title::before {
+  color: #6aaf91;
+  content: "✿";
+  font-family: var(--font-serif);
+  font-size: 0.9rem;
+}
+
 .result-kicker {
   color: var(--jade);
   font-size: 0.75rem;
@@ -242,6 +260,31 @@ textarea:focus-visible {
 .paper-input:focus {
   border-bottom-color: var(--jade);
   outline: none;
+}
+
+.question-input {
+  border: 1px solid #bdc9c0;
+  border-radius: 0.25rem;
+  background: rgba(255, 255, 255, 0.68);
+  padding: 1rem;
+}
+
+.question-input::placeholder {
+  color: #87918a;
+}
+
+.question-input:focus {
+  border-color: var(--jade);
+  background: rgba(255, 255, 255, 0.92);
+  outline: 2px solid var(--jade);
+  outline-offset: 2px;
+}
+
+.question-panel {
+  border: 1px solid #c7d1c9;
+  border-radius: 0.25rem;
+  background: rgba(255, 255, 255, 0.58);
+  padding: 1rem 1.25rem;
 }
 
 .primary-button {
