@@ -1,22 +1,36 @@
 # dependencies
 /node_modules
+node_modules/
 /.pnp
 .pnp.js
 
+# python / local envs
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
 # testing
 /coverage
+coverage/
 
-# next.js
+# next.js / build
 /.next/
 /.next-dev/
 /out/
-
-# production
-/build
+dist/
+build/
+.cache/
 
 # misc
 .DS_Store
 *.pem
+*.key
+*.dmg
 
 # debug
 npm-debug.log*
@@ -27,10 +41,16 @@ yarn-error.log*
 .env
 .env.local
 .env*.local
+.env.*
+!.env.example
+!**/.env.example
 **/.env.local
 **/api-key.env
 **/deepseek.env
 .local/
+
+# Local archives and generated document exports
+docs/exports/
 
 # vercel
 .vercel
